@@ -669,6 +669,14 @@ class PlayerActivity : Screen() {
                     ?: getString(R.string.player_starting, currentSource?.stream?.label.orEmpty()))
                 if (state == Player.STATE_READY) {
                     updateSpeedAvailability()
+                    val dur = player.duration
+                    if (!started && startAt > 0L && dur > 30_000L &&
+                        (startAt >= dur * 0.9 || dur - startAt <= 15_000L)
+                    ) {
+                        startAt = 0L
+                        lastPosition = 0L
+                        player.seekTo(0L)
+                    }
                     if (started) {
                         retries = 0 // the source recovered: the next network drop gets its own two retries
                         hideLoading()
@@ -1492,9 +1500,12 @@ class PlayerActivity : Screen() {
     /** The episode after this one, or null for a film, the last episode, or before the episode list is in. */
     private fun nextVideo(onlyAired: Boolean = true): Video? {
         val videos = meta?.videos ?: return null
-        val at = videos.indexOfFirst { it.id == videoId }.takeIf { it >= 0 } ?: return null
-        val next = videos.getOrNull(at + 1)?.takeIf { it.season != 0 || videos[at].season == 0 } // not from the finale into specials
-        return if (onlyAired && next != null && !isEpisodeAired(next.released)) null else next
+        val epNums = episodeNumbers(videoId)
+        val current = videos.firstOrNull { it.id == videoId }
+            ?: epNums?.let { (s, e) -> videos.firstOrNull { it.season == s && it.episode == e } }
+            ?: return null
+        val next = Library.nextEpisode(videos, current) ?: return null
+        return if (onlyAired && !isEpisodeAired(next.released)) null else next
     }
 
     private fun stalled() {
@@ -1606,7 +1617,7 @@ class PlayerActivity : Screen() {
     private fun playNext(quietly: Int = 0) {
         val next = nextVideo() ?: return finish()
         val videos = meta!!.videos
-        val after = videos.getOrNull(videos.indexOf(next) + 1)?.takeIf { it.season != 0 }
+        val after = Library.nextEpisode(videos, next)
         val name = intent.getStringExtra("name") ?: ""
         startActivity(Intent(this, StreamsActivity::class.java)
             .putExtra("type", type).putExtra("id", metaId).putExtra("name", name)
@@ -1827,6 +1838,8 @@ class PlayerActivity : Screen() {
     private var introDbOutroAt = 0L
     private var skipShownAt = 0L
     private val skipped = mutableSetOf<IntroSegment>() // shown once and left alone, or skipped: not offered again this time
+    private val autoSkippedStarts = mutableSetOf<Long>() // prevents keyframe seekback from re-triggering auto-skip
+    private var lastSkip85TapAt = 0L
     private val skipTask = Runnable { checkSegments() }
 
     private var introDbAsked = false
@@ -1889,8 +1902,10 @@ class PlayerActivity : Screen() {
         val now = segments.firstOrNull { position >= it.startMs && position < it.endMs - 1_000 && it !in skipped }
         if (now != null && Settings.autoSkipIntro(this) &&
             (now.label.contains("intro", ignoreCase = true) || now.label.contains("recap", ignoreCase = true)) &&
+            now.startMs !in autoSkippedStarts &&
             canSeek()
         ) {
+            autoSkippedStarts += now.startMs
             skipped += now
             skip.visibility = View.GONE
             player.seekTo(now.endMs)
@@ -2103,8 +2118,12 @@ class PlayerActivity : Screen() {
         }
         val nextButton = button(getString(R.string.player_next_episode), R.drawable.ic_next_episode) { playNext() }
         val skip85Button = if (type == "series") button("+85s", 0) {
+            val nowMs = System.currentTimeMillis()
+            if (nowMs - lastSkip85TapAt < 400L) return@button
+            lastSkip85TapAt = nowMs
             if (canSeek()) {
-                val target = (player.currentPosition + 85_000L).coerceAtMost(player.duration.coerceAtLeast(0L))
+                val maxTarget = (player.duration - 5_000L).coerceAtLeast(0L)
+                val target = (player.currentPosition + 85_000L).coerceAtMost(maxTarget)
                 player.seekTo(target)
                 updateProgress()
             }

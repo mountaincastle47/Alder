@@ -1696,8 +1696,8 @@ class DetailsActivity : Screen() {
     private fun openSources(videoId: String, startOver: Boolean, next: String? = null, label: String? = null, pick: Boolean = false) {
         if (resolvingStreams != null) return
         val m = meta
-        val nextId = next ?: m?.videos?.let { vs -> vs.getOrNull(vs.indexOfFirst { it.id == videoId } + 1)?.id }
         val video = m?.videos?.firstOrNull { it.id == videoId }
+        val nextId = next ?: if (m != null && video != null) Library.nextEpisode(m.videos, video)?.id else null
         val short = label ?: video?.let { "S${it.season} E${it.episode}" }
         val resumeAt = if (startOver) 0L else item?.let { Library.resumeAt(it, videoId) } ?: 0L
         val intent = Intent(this, StreamsActivity::class.java)
