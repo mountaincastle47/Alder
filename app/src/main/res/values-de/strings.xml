@@ -590,4 +590,10 @@
     <string name="oled_mode_hint">Reinen schwarzen Hintergrund auf allen Bildschirmen verwenden</string>
     <string name="mdblist_key_verified">MDBList-Schlüssel überprüft und gespeichert</string>
     <string name="mdblist_key_invalid">Ungültiger MDBList-API-Schlüssel</string>
+    <string name="stream_sort_order">Stream-Auswahlreihenfolge</string>
+    <string name="stream_sort_order_hint">Bevorzugt genauen Titel und zwischengespeichertes Debrid zuerst und sortiert dann nach Wahl</string>
+    <string name="sort_quality_size">Cache, Höchste Qualität, Größte Datei</string>
+    <string name="sort_size_quality">Cache, Größte Datei, Höchste Qualität</string>
+    <string name="sort_quality_smallest">Cache, Höchste Qualität, Kleinste Datei</string>
+    <string name="sort_addon_order">Cache, Add-on-Reihenfolge</string>
 </resources>

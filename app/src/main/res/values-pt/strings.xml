@@ -594,4 +594,10 @@
     <string name="oled_mode_hint">Usar fundo preto puro em todas as telas</string>
     <string name="mdblist_key_verified">Chave MDBList verificada e salva</string>
     <string name="mdblist_key_invalid">Chave de API MDBList inválida</string>
+    <string name="stream_sort_order">Ordem de seleção de fontes</string>
+    <string name="stream_sort_order_hint">Prioriza título exato e Debrid em cache primeiro, depois ordena pela sua escolha</string>
+    <string name="sort_quality_size">Cache, Maior qualidade, Maior tamanho</string>
+    <string name="sort_size_quality">Cache, Maior tamanho, Maior qualidade</string>
+    <string name="sort_quality_smallest">Cache, Maior qualidade, Menor tamanho</string>
+    <string name="sort_addon_order">Cache, Ordem do complemento</string>
 </resources>

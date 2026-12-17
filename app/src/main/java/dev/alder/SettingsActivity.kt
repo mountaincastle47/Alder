@@ -84,6 +84,7 @@ object Settings {
     fun setTabOrder(c: Context, ids: List<String>) = prefs(c).edit().putString(profileKey(c, "tabOrder"), org.json.JSONArray(ids).toString()).apply()
     fun featuredHome(c: Context) = prefs(c).getBoolean(profileKey(c, "featuredHome"), false)
     fun disableP2P(c: Context) = prefs(c).getBoolean("disableP2P", false)
+    fun streamSortOrder(c: Context) = prefs(c).getString("streamSortOrder", "quality_size") ?: "quality_size"
     fun oledMode(c: Context) = prefs(c).getBoolean("oledMode", false)
     fun autoSkipIntro(c: Context) = prefs(c).getBoolean("autoSkipIntro", false)
     fun subtitlePosition(c: Context) = prefs(c).getInt("subPos", 12).coerceIn(0, 80)
@@ -301,6 +302,13 @@ class SettingsActivity : Screen() {
             listOf("" to getString(R.string.no_preference), "remux" to getString(R.string.release_remux),
                 "encode" to getString(R.string.release_encode), "web" to getString(R.string.release_web)), true),
         Choice("disableP2P", getString(R.string.disable_p2p), getString(R.string.disable_p2p_hint), onOff()),
+        Choice("streamSortOrder", getString(R.string.stream_sort_order), getString(R.string.stream_sort_order_hint),
+            listOf(
+                "quality_size" to getString(R.string.sort_quality_size),
+                "size_quality" to getString(R.string.sort_size_quality),
+                "quality_smallest" to getString(R.string.sort_quality_smallest),
+                "addon_order" to getString(R.string.sort_addon_order),
+            )),
     ) }
     private val pictureAndSound by lazy { listOf(
         Choice("displayHeight", getString(R.string.display_resolution), getString(R.string.display_resolution_hint),

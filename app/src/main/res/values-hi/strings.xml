@@ -590,4 +590,10 @@
     <string name="oled_mode_hint">सभी स्क्रीन पर शुद्ध काला बैकग्राउंड उपयोग करें</string>
     <string name="mdblist_key_verified">MDBList कुंजी सत्यापित और सहेजी गई</string>
     <string name="mdblist_key_invalid">अमान्य MDBList API कुंजी</string>
+    <string name="stream_sort_order">स्ट्रीम चुनने का क्रम</string>
+    <string name="stream_sort_order_hint">सटीक शीर्षक और कैश किए गए Debrid को पहले प्राथमिकता देता है, फिर आपकी पसंद से क्रमबद्ध करता है</string>
+    <string name="sort_quality_size">कैश, उच्चतम गुणवत्ता, सबसे बड़ा आकार</string>
+    <string name="sort_size_quality">कैश, सबसे बड़ा आकार, उच्चतम गुणवत्ता</string>
+    <string name="sort_quality_smallest">कैश, उच्चतम गुणवत्ता, सबसे छोटा आकार</string>
+    <string name="sort_addon_order">कैश, ऐड-ऑन क्रम</string>
 </resources>

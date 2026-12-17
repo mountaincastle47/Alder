@@ -592,4 +592,10 @@
     <string name="oled_mode_hint">Use true black background across screens</string>
     <string name="mdblist_key_verified">MDBList key verified and saved</string>
     <string name="mdblist_key_invalid">Invalid MDBList API key</string>
+    <string name="stream_sort_order">Stream picking order</string>
+    <string name="stream_sort_order_hint">Prioritize accurate title and cached debrid first, then sort by your chosen order</string>
+    <string name="sort_quality_size">Cached, Highest quality, Largest size</string>
+    <string name="sort_size_quality">Cached, Largest size, Highest quality</string>
+    <string name="sort_quality_smallest">Cached, Highest quality, Smallest size</string>
+    <string name="sort_addon_order">Cached, Add-on order</string>
 </resources>

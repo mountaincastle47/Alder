@@ -370,7 +370,7 @@ class StreamsActivity : Screen() {
      * stream preferences. The sort is stable, so ties keep the addon's order.
      */
     private fun rank(streams: List<Stream>, videoId: String): List<Stream> =
-        StreamsResolver.rank(this, streams, videoId, intent.getStringExtra("id"), intent.getIntExtra("maxHeight", 0))
+        StreamsResolver.rank(this, streams, videoId, intent.getStringExtra("id"), intent.getIntExtra("maxHeight", 0), intent.getStringExtra("name"))
 
     private fun preference(): (Stream) -> Int = StreamsResolver.preference(this)
 

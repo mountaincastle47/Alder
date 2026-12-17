@@ -877,6 +877,7 @@ class PlayerActivity : Screen() {
                 metaId = metaId,
                 authKey = key,
                 maxHeight = intent.getIntExtra("maxHeight", 0),
+                titleName = intent.getStringExtra("name"),
                 onPreferredReady = ::acceptSources,
                 onReady = { best ->
                     resolvingStreams = null

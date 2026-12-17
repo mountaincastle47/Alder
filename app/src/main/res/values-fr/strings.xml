@@ -594,4 +594,10 @@
     <string name="oled_mode_hint">Utiliser un fond noir pur sur tous les écrans</string>
     <string name="mdblist_key_verified">Clé MDBList vérifiée et enregistrée</string>
     <string name="mdblist_key_invalid">Clé API MDBList invalide</string>
+    <string name="stream_sort_order">Ordre de sélection des flux</string>
+    <string name="stream_sort_order_hint">Priorise le titre exact et le cache Debrid d’abord, puis trie selon votre choix</string>
+    <string name="sort_quality_size">Cache, Meilleure qualité, Plus grande taille</string>
+    <string name="sort_size_quality">Cache, Plus grande taille, Meilleure qualité</string>
+    <string name="sort_quality_smallest">Cache, Meilleure qualité, Plus petite taille</string>
+    <string name="sort_addon_order">Cache, Ordre de l’extension</string>
 </resources>

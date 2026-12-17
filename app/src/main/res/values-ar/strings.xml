@@ -606,4 +606,10 @@
     <string name="oled_mode_hint">استخدام خلفية سوداء خالصة في جميع الشاشات</string>
     <string name="mdblist_key_verified">تم التحقق من مفتاح MDBList وحفظه</string>
     <string name="mdblist_key_invalid">مفتاح MDBList API غير صالح</string>
+    <string name="stream_sort_order">ترتيب اختيار البث</string>
+    <string name="stream_sort_order_hint">يعطي الأولوية للعنوان الدقيق و Debrid المخزن مؤقتًا أولاً ثم يرتب حسب اختيارك</string>
+    <string name="sort_quality_size">مخزن مؤقتًا، أعلى جودة، أكبر حجم</string>
+    <string name="sort_size_quality">مخزن مؤقتًا، أكبر حجم، أعلى جودة</string>
+    <string name="sort_quality_smallest">مخزن مؤقتًا، أعلى جودة، أصغر حجم</string>
+    <string name="sort_addon_order">مخزن مؤقتًا، ترتيب الإضافة</string>
 </resources>
