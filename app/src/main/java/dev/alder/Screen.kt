@@ -263,6 +263,7 @@ abstract class Screen : Activity() {
         shadeSource = null
         window.setBackgroundDrawable(null) // the scene paints the whole screen
         setContentView(FrameLayout(this).apply {
+            if (Settings.oledMode(this@Screen)) setBackgroundColor(Color.BLACK)
             addView(backdrop, FrameLayout.LayoutParams(-1, -1))
             windowShade = View(context).apply {
                 background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xEB0E0C0A.toInt(), 0x000E0C0A, 0x000E0C0A))

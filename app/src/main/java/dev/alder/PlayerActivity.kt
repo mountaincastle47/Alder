@@ -518,6 +518,7 @@ class PlayerActivity : Screen() {
             setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
             // Settings' size, color and background, with a shadow so text holds up on bright scenes either way.
             subtitleView?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * Settings.subtitleSize(context) / 100f)
+            subtitleView?.setBottomPaddingFraction(Settings.subtitlePosition(context) / 100f)
             subtitleView?.setStyle(CaptionStyleCompat(Settings.subtitleColor(context),
                 if (Settings.subtitleBackground(context)) 0xB3000000.toInt() else Color.TRANSPARENT, Color.TRANSPARENT,
                 CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW, Color.BLACK, null))
@@ -1886,6 +1887,16 @@ class PlayerActivity : Screen() {
         if (!started || player.isCurrentMediaItemLive) return run { main.postDelayed(skipTask, 500) }
         val position = player.currentPosition
         val now = segments.firstOrNull { position >= it.startMs && position < it.endMs - 1_000 && it !in skipped }
+        if (now != null && Settings.autoSkipIntro(this) &&
+            (now.label.contains("intro", ignoreCase = true) || now.label.contains("recap", ignoreCase = true)) &&
+            canSeek()
+        ) {
+            skipped += now
+            skip.visibility = View.GONE
+            player.seekTo(now.endMs)
+            main.postDelayed(skipTask, 500)
+            return
+        }
         if (now == null || shown) skip.visibility = View.GONE
         else if (skip.tag !== now || skip.visibility != View.VISIBLE) {
             if (skip.tag !== now) skipShownAt = System.currentTimeMillis()
@@ -2091,6 +2102,18 @@ class PlayerActivity : Screen() {
             if (player.playWhenReady) player.pause() else player.play()
         }
         val nextButton = button(getString(R.string.player_next_episode), R.drawable.ic_next_episode) { playNext() }
+        val skip85Button = if (type == "series") button("+85s", 0) {
+            if (canSeek()) {
+                val target = (player.currentPosition + 85_000L).coerceAtMost(player.duration.coerceAtLeast(0L))
+                player.seekTo(target)
+                updateProgress()
+            }
+        }.apply {
+            text = "+85s"
+            textSize = SMALL
+            setTextColor(TUNGSTEN)
+            maxLines = 1
+        } else null
         val infoButton = button(getString(R.string.player_info), R.drawable.ic_info) {
             startActivity(Intent(this, DetailsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -2124,12 +2147,13 @@ class PlayerActivity : Screen() {
                     addView(View(context).apply { setBackgroundColor(GLASS_EDGE) },
                         LinearLayout.LayoutParams(dp(1), dp(22)).apply { topMargin = dp(14); marginStart = dp(10) })
                     addView(speedCell)
+                    if (skip85Button != null) addView(buttonCell(skip85Button))
                     addView(nextCell)
                     addView(buttonCell(infoButton))
                 }, LinearLayout.LayoutParams(0, -2, 1f))
             }
         }
-        for (button in listOf(streamButton, audioButton, speedButton, playPause, nextButton, infoButton))
+        for (button in listOfNotNull(streamButton, audioButton, speedButton, skip85Button, playPause, nextButton, infoButton))
             button.nextFocusUpId = bar.id
         playPause.id = View.generateViewId()
         bar.nextFocusDownId = playPause.id
@@ -3290,6 +3314,20 @@ class PlayerActivity : Screen() {
             view.subtitleView?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * sizeValue / 100f)
         }
         syncPanel.addView(sizeRow, LinearLayout.LayoutParams(-1, dp(30)).apply { bottomMargin = dp(10) })
+
+        syncPanel.addView(caps(R.string.subtitle_position, TEXT_3), wrap().apply { bottomMargin = dp(4) })
+        val posOptions = listOf(
+            4 to getString(R.string.sub_pos_bottom),
+            12 to getString(R.string.sub_pos_default),
+            22 to getString(R.string.sub_pos_raised),
+            45 to getString(R.string.sub_pos_middle),
+            78 to getString(R.string.sub_pos_top),
+        )
+        val posRow = pillRow(posOptions, Settings.subtitlePosition(this)) { posValue ->
+            Settings.setSubtitlePosition(this@PlayerActivity, posValue)
+            view.subtitleView?.setBottomPaddingFraction(posValue / 100f)
+        }
+        syncPanel.addView(posRow, LinearLayout.LayoutParams(-1, dp(30)).apply { bottomMargin = dp(10) })
 
         syncPanel.addView(caps(R.string.color, TEXT_3), wrap().apply { bottomMargin = dp(4) })
         syncPanel.addView(createColorRow("sync"), LinearLayout.LayoutParams(-1, dp(30)).apply { bottomMargin = dp(10) })

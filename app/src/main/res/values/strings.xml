@@ -577,4 +577,19 @@
     <string name="progress_saved_on_tv">Progress saved on this TV. Alder will try to sync it again.</string>
     <string name="library_load_failed">Couldn\'t load your Stremio library</string>
     <string name="list_added_on">Added %1$s</string>
+    <string name="disable_p2p">Disable P2P streaming</string>
+    <string name="disable_p2p_hint">Only show and play direct HTTP and Debrid streams</string>
+    <string name="auto_skip_intro">Auto-skip intros</string>
+    <string name="auto_skip_intro_hint">Automatically jump past registered intros and recaps</string>
+    <string name="subtitle_position">Subtitle position</string>
+    <string name="subtitle_position_hint">Vertical height from the bottom edge</string>
+    <string name="sub_pos_bottom">Bottom</string>
+    <string name="sub_pos_default">Default</string>
+    <string name="sub_pos_raised">Raised</string>
+    <string name="sub_pos_middle">Middle</string>
+    <string name="sub_pos_top">Top</string>
+    <string name="oled_mode">OLED pure black</string>
+    <string name="oled_mode_hint">Use true black background across screens</string>
+    <string name="mdblist_key_verified">MDBList key verified and saved</string>
+    <string name="mdblist_key_invalid">Invalid MDBList API key</string>
 </resources>

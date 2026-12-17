@@ -591,4 +591,19 @@
     <string name="failure_preferred_audio">لا يوجد مسار صوتي مدعوم بلغتك المفضلة</string>
     <string name="failure_advice_preferred_audio">اختر مصدرًا يوفر لغة الصوت التي تفضلها.</string>
     <string name="list_added_on">تاريخ الإضافة %1$s</string>
+    <string name="disable_p2p">تعطيل بث P2P</string>
+    <string name="disable_p2p_hint">إظهار وتشغيل روابط HTTP المباشرة و Debrid فقط</string>
+    <string name="auto_skip_intro">تخطي المقدمات تلقائيًا</string>
+    <string name="auto_skip_intro_hint">تخطي المقدمات والملخصات المسجلة تلقائيًا</string>
+    <string name="subtitle_position">موضع الترجمة</string>
+    <string name="subtitle_position_hint">الارتفاع العمودي من الحافة السفلية</string>
+    <string name="sub_pos_bottom">أسفل</string>
+    <string name="sub_pos_default">افتراضي</string>
+    <string name="sub_pos_raised">مرتفع</string>
+    <string name="sub_pos_middle">وسط</string>
+    <string name="sub_pos_top">أعلى</string>
+    <string name="oled_mode">أسود OLED خالص</string>
+    <string name="oled_mode_hint">استخدام خلفية سوداء خالصة في جميع الشاشات</string>
+    <string name="mdblist_key_verified">تم التحقق من مفتاح MDBList وحفظه</string>
+    <string name="mdblist_key_invalid">مفتاح MDBList API غير صالح</string>
 </resources>

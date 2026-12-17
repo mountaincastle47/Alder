@@ -575,4 +575,19 @@
     <string name="failure_preferred_audio">आपकी पसंदीदा भाषा में कोई समर्थित ऑडियो ट्रैक नहीं है</string>
     <string name="failure_advice_preferred_audio">अपनी ऑडियो भाषा वाला स्रोत चुनें।</string>
     <string name="list_added_on">%1$s को जोड़ा गया</string>
+    <string name="disable_p2p">P2P स्ट्रीमिंग बंद करें</string>
+    <string name="disable_p2p_hint">केवल सीधे HTTP और Debrid स्ट्रीम दिखाएं और चलाएं</string>
+    <string name="auto_skip_intro">इंट्रो अपने-आप स्किप करें</string>
+    <string name="auto_skip_intro_hint">पंजीकृत इंट्रो और रीकैप को अपने-आप आगे बढ़ाएं</string>
+    <string name="subtitle_position">सबटाइटल की स्थिति</string>
+    <string name="subtitle_position_hint">निचले किनारे से ऊर्ध्वाधर ऊंचाई</string>
+    <string name="sub_pos_bottom">नीचे</string>
+    <string name="sub_pos_default">डिफ़ॉल्ट</string>
+    <string name="sub_pos_raised">ऊपर उठा</string>
+    <string name="sub_pos_middle">बीच में</string>
+    <string name="sub_pos_top">शीर्ष पर</string>
+    <string name="oled_mode">OLED शुद्ध काला</string>
+    <string name="oled_mode_hint">सभी स्क्रीन पर शुद्ध काला बैकग्राउंड उपयोग करें</string>
+    <string name="mdblist_key_verified">MDBList कुंजी सत्यापित और सहेजी गई</string>
+    <string name="mdblist_key_invalid">अमान्य MDBList API कुंजी</string>
 </resources>

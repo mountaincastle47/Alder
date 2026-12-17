@@ -579,4 +579,19 @@
     <string name="failure_preferred_audio">nessuna traccia audio supportata nella tua lingua preferita</string>
     <string name="failure_advice_preferred_audio">Scegli una fonte con la tua lingua audio.</string>
     <string name="list_added_on">Aggiunto il %1$s</string>
+    <string name="disable_p2p">Disattiva streaming P2P</string>
+    <string name="disable_p2p_hint">Mostra e riproduci solo flussi HTTP diretti e Debrid</string>
+    <string name="auto_skip_intro">Salta intro automaticamente</string>
+    <string name="auto_skip_intro_hint">Salta automaticamente le intro e i riassunti registrati</string>
+    <string name="subtitle_position">Posizione sottotitoli</string>
+    <string name="subtitle_position_hint">Altezza verticale dal bordo inferiore</string>
+    <string name="sub_pos_bottom">In basso</string>
+    <string name="sub_pos_default">Predefinita</string>
+    <string name="sub_pos_raised">Rialzata</string>
+    <string name="sub_pos_middle">Centro</string>
+    <string name="sub_pos_top">In alto</string>
+    <string name="oled_mode">Nero puro OLED</string>
+    <string name="oled_mode_hint">Usa sfondo nero puro in tutte le schermate</string>
+    <string name="mdblist_key_verified">Chiave MDBList verificata e salvata</string>
+    <string name="mdblist_key_invalid">Chiave API MDBList non valida</string>
 </resources>

@@ -7,8 +7,8 @@
 
 <p align="center">
   <a href="https://aradhyas8.github.io/Alder/"><img alt="Website" src="https://img.shields.io/badge/Website-blue"></a>
-  <a href="https://github.com/aradhyas8/Alder/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/aradhyas8/Alder?label=release"></a>
-  <a href="https://github.com/aradhyas8/Alder/releases"><img alt="Total GitHub release downloads" src="https://img.shields.io/github/downloads/aradhyas8/Alder/total?label=Downloads"></a>
+  <a href="https://github.com/mountaincastle47/Alder/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/mountaincastle47/Alder?label=release"></a>
+  <a href="https://github.com/mountaincastle47/Alder/releases"><img alt="Total GitHub release downloads" src="https://img.shields.io/github/downloads/mountaincastle47/Alder/total?label=Downloads"></a>
   <img alt="Android TV 8.0+" src="https://img.shields.io/badge/Android%20TV-8.0%2B-3ddc84">
   <a href="LICENSE"><img alt="GPL-3.0 License" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
 </p>
@@ -92,7 +92,7 @@ On Android 7 or newer, sources marked **P2P** play torrents from your add-ons. A
 ## Install
 
 1. On your phone or computer, sign in to [Stremio](https://web.stremio.com) and install your add-ons.
-1. Download `Alder.apk` from the [latest release](https://github.com/aradhyas8/Alder/releases/latest).
+1. Download `Alder-TV-v1.5.apk` from the [latest release](https://github.com/mountaincastle47/Alder/releases/latest).
 1. Install it on your TV. Easiest: install the free **Downloader** app by AFTVnews from the Google Play Store on your TV, open it, enter code **9638679** and press Go, then Install. Or use a USB drive and a file manager, or `adb install Alder.apk`.
 1. Open **Alder**, name your profile and sign in to Stremio with the code on screen. Your add-ons, library and Continue Watching come with it.
 
@@ -116,6 +116,8 @@ The APK is written to `app/build/outputs/apk/release/`.
 
 Alder borrows from open-source projects:
 
+- [aradhyas8/Alder](https://github.com/aradhyas8/Alder) (GPL-3.0): upstream Android TV Alder codebase
+- [mountaincastle47/alder-windows](https://github.com/mountaincastle47/alder-windows): v1.5 parity features (P2P toggle, subtitle vertical positioning, auto-skip & +85s jump, OLED pure black, ratings off, MDBList key verification)
 - [NuvioTV](https://github.com/tapframe/NuvioTV) (GPL-3.0): player setup, profiles, Watch Next, skip intro
 - [Just Player](https://github.com/moneytoo/Player) (Unlicense): frame-rate matching, audio passthrough, subtitle styling
 - [stremio-core](https://github.com/Stremio/stremio-core) (MIT): library format, sync and Continue Watching rules

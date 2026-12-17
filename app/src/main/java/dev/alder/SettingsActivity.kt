@@ -83,7 +83,12 @@ object Settings {
         runCatching { org.json.JSONArray(prefs(c).getString(profileKey(c, "tabOrder"), "[]")).strings() }.getOrDefault(emptyList())
     fun setTabOrder(c: Context, ids: List<String>) = prefs(c).edit().putString(profileKey(c, "tabOrder"), org.json.JSONArray(ids).toString()).apply()
     fun featuredHome(c: Context) = prefs(c).getBoolean(profileKey(c, "featuredHome"), false)
-    /** "imdb", "letterboxd" or "both"; Letterboxd needs [mdblistKey] and covers films only. */
+    fun disableP2P(c: Context) = prefs(c).getBoolean("disableP2P", false)
+    fun oledMode(c: Context) = prefs(c).getBoolean("oledMode", false)
+    fun autoSkipIntro(c: Context) = prefs(c).getBoolean("autoSkipIntro", false)
+    fun subtitlePosition(c: Context) = prefs(c).getInt("subPos", 12).coerceIn(0, 80)
+    fun setSubtitlePosition(c: Context, pct: Int) = prefs(c).edit().putInt("subPos", pct.coerceIn(0, 80)).apply()
+    /** "imdb", "letterboxd", "both" or "off"; Letterboxd needs [mdblistKey] and covers films only. */
     fun ratings(c: Context) = prefs(c).getString("ratings", "imdb").orEmpty().ifEmpty { "imdb" }
     /** Series badge rule for [Library.newEpisodeCount]: "aired", "season" or "off". */
     fun episodeBadges(c: Context) = prefs(c).getString("episodeBadges", "aired").orEmpty().ifEmpty { "aired" }
@@ -91,7 +96,7 @@ object Settings {
     fun setMdblistKey(c: Context, key: String) = prefs(c).edit().putString("mdblistKey", key.trim()).apply()
     /** Letterboxd is asked for only when it can show: a film, a key, and a pick that includes it. */
     fun wantsLetterboxd(c: Context, type: String, id: String) =
-        type == "movie" && id.startsWith("tt") && ratings(c) != "imdb" && mdblistKey(c).isNotEmpty()
+        type == "movie" && id.startsWith("tt") && ratings(c) !in setOf("imdb", "off") && mdblistKey(c).isNotEmpty()
     /** A removed profile's taste goes with it, so a new profile in its place starts with none. */
     fun forget(c: Context, profileId: String) = forgetPrefs(prefs(c), profileId)
 
@@ -295,6 +300,7 @@ class SettingsActivity : Screen() {
         Choice("release", getString(R.string.release_type), getString(R.string.release_type_hint),
             listOf("" to getString(R.string.no_preference), "remux" to getString(R.string.release_remux),
                 "encode" to getString(R.string.release_encode), "web" to getString(R.string.release_web)), true),
+        Choice("disableP2P", getString(R.string.disable_p2p), getString(R.string.disable_p2p_hint), onOff()),
     ) }
     private val pictureAndSound by lazy { listOf(
         Choice("displayHeight", getString(R.string.display_resolution), getString(R.string.display_resolution_hint),
@@ -309,6 +315,7 @@ class SettingsActivity : Screen() {
             listOf(false to getString(R.string.streams_auto), true to "PCM")),
         Choice("clearDialogue", getString(R.string.clear_dialogue), getString(R.string.clear_dialogue_setting_hint),
             listOf(false to off, true to on)),
+        Choice("autoSkipIntro", getString(R.string.auto_skip_intro), getString(R.string.auto_skip_intro_hint), onOff()),
     ) }
     private val dubbed by lazy { listOf(
         Choice("dub", getString(R.string.dubbed), getString(R.string.dubbed_hint),
@@ -323,6 +330,14 @@ class SettingsActivity : Screen() {
         Choice("subSize", getString(R.string.subtitle_size), getString(R.string.subtitle_size_hint),
             listOf(100 to getString(R.string.size_medium), 130 to getString(R.string.size_large),
                 160 to getString(R.string.size_extra_large), 80 to getString(R.string.size_small))),
+        Choice("subPos", getString(R.string.subtitle_position), getString(R.string.subtitle_position_hint),
+            listOf(
+                4 to "${getString(R.string.sub_pos_bottom)} (4%)",
+                12 to "${getString(R.string.sub_pos_default)} (12%)",
+                22 to "${getString(R.string.sub_pos_raised)} (22%)",
+                45 to "${getString(R.string.sub_pos_middle)} (45%)",
+                78 to "${getString(R.string.sub_pos_top)} (78%)",
+            )),
         Choice("subColor", getString(R.string.subtitle_color), getString(R.string.subtitle_color_hint),
             listOf("white" to getString(R.string.color_white), "gray" to getString(R.string.color_gray),
                 "yellow" to getString(R.string.color_yellow),
@@ -617,17 +632,38 @@ class SettingsActivity : Screen() {
                     listOf(false to off, true to on), perProfile = true))
                 choiceRow(Choice("blurThumbnails", getString(R.string.blur_thumbnails), getString(R.string.blur_thumbnails_hint),
                     listOf(false to off, true to on), perProfile = true))
+                choiceRow(Choice("oledMode", getString(R.string.oled_mode), getString(R.string.oled_mode_hint), onOff()))
                 choiceRow(Choice("ratings", getString(R.string.ratings_source), getString(R.string.ratings_source_hint),
-                    listOf("imdb" to "IMDb", "letterboxd" to LETTERBOXD, "both" to getString(R.string.ratings_both))))
+                    listOf("imdb" to "IMDb", "letterboxd" to LETTERBOXD, "both" to getString(R.string.ratings_both), "off" to off)))
                 choiceRow(Choice("episodeBadges", getString(R.string.episode_badges), getString(R.string.episode_badges_hint),
                     listOf("aired" to getString(R.string.episode_badges_aired), "season" to getString(R.string.episode_badges_season), "off" to off)))
                 lateinit var keyValue: TextView
                 fun keyState() = getString(if (Settings.mdblistKey(this).isEmpty()) R.string.key_not_set else R.string.key_set)
                 keyValue = actionRow(getString(R.string.mdblist_key), keyState(), getString(R.string.mdblist_key_hint)) {
                     askOnPhone(R.string.mdblist_key, initial = Settings.mdblistKey(this)) { typed ->
-                        Settings.setMdblistKey(this, typed)
-                        forgetLetterboxd()
-                        keyValue.text = keyState() + "  ›"
+                        val trimmed = typed.trim()
+                        if (trimmed.isEmpty()) {
+                            Settings.setMdblistKey(this, "")
+                            forgetLetterboxd()
+                            keyValue.text = keyState() + "  ›"
+                            return@askOnPhone
+                        }
+                        background({
+                            val raw = Http.get(
+                                "https://api.mdblist.com/imdb/movie/tt0111161?apikey=${android.net.Uri.encode(trimmed)}",
+                                timeoutMs = 6_000,
+                            )
+                            !org.json.JSONObject(raw).has("error")
+                        }) { res ->
+                            if (res.getOrNull() == true) {
+                                Settings.setMdblistKey(this, trimmed)
+                                forgetLetterboxd()
+                                keyValue.text = keyState() + "  ›"
+                                android.widget.Toast.makeText(this, getString(R.string.mdblist_key_verified), android.widget.Toast.LENGTH_SHORT).show()
+                            } else {
+                                android.widget.Toast.makeText(this, getString(R.string.mdblist_key_invalid), android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
                     }
                 }
             }

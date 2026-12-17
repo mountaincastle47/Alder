@@ -18,6 +18,17 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ## Unreleased
 
+## 1.5
+
+### New
+
+- **Disable P2P streaming.** Hide torrent sources and play only direct HTTP and Debrid streams. **Settings → Streams → Disable P2P streaming**.
+- **Subtitle vertical position.** Move subtitles from bottom to top from **Audio & subtitles → Sync & Style → Subtitle position** or **Settings → Subtitles → Subtitle position**.
+- **Auto-skip intros and +85s quick-skip.** Automatically jump past registered intros and recaps, or press **+85s** in the series player bar. **Settings → Picture & Sound → Auto-skip intros**.
+- **OLED pure black mode.** Switch screen backgrounds to true black (`#000000`). **Settings → Profile → OLED pure black**.
+- **Turn off ratings completely.** Hide IMDb and Letterboxd ratings across Home and title pages. **Settings → Profile → Ratings → Off**.
+- **Verify MDBList API keys live.** Alder now validates your MDBList key before saving it. **Settings → Profile → MDBList key**.
+
 ## 1.4
 
 ### New
