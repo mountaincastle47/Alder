@@ -102,6 +102,28 @@ object Settings {
         if (hasVerifiedIntro) return "verified"
         return if (mode == "verified_and_auto") "auto" else "none"
     }
+
+    fun autoSkipOutro(c: Context) = prefs(c).getBoolean("autoSkipOutro", false)
+    fun autoSkipOutroBinge(c: Context) = prefs(c).getBoolean("autoSkipOutroBinge", true)
+    fun autoSkipOutroMode(c: Context) = prefs(c).getString("autoSkipOutroMode", "verified_only") ?: "verified_only"
+
+    fun autoOutroWindowMs(durationMs: Long): Long =
+        (durationMs * 0.04).toLong().coerceIn(30_000L, 90_000L)
+
+    fun shouldAutoSkipOutro(
+        alwaysSkip: Boolean,
+        bingeSkip: Boolean,
+        isBinge: Boolean,
+        mode: String,
+        hasVerifiedOutro: Boolean,
+        hasNextEpisode: Boolean,
+    ): String {
+        if (!hasNextEpisode) return "none"
+        val active = alwaysSkip || (bingeSkip && isBinge)
+        if (!active) return "none"
+        if (hasVerifiedOutro) return "verified"
+        return if (mode == "verified_and_auto") "auto" else "none"
+    }
     fun subtitlePosition(c: Context) = prefs(c).getInt("subPos", 12).coerceIn(0, 80)
     fun setSubtitlePosition(c: Context, pct: Int) = prefs(c).edit().putInt("subPos", pct.coerceIn(0, 80)).apply()
     /** "imdb", "letterboxd", "both" or "off"; Letterboxd needs [mdblistKey] and covers films only. */
@@ -341,6 +363,13 @@ class SettingsActivity : Screen() {
         Choice("autoSkipBinge", getString(R.string.auto_skip_binge), getString(R.string.auto_skip_binge_hint), onOff()),
         Choice("autoSkipIntro", getString(R.string.auto_skip_intro), getString(R.string.auto_skip_intro_hint), onOff()),
         Choice("autoSkipMode", getString(R.string.auto_skip_mode), getString(R.string.auto_skip_mode_hint),
+            listOf(
+                "verified_only" to getString(R.string.auto_skip_verified),
+                "verified_and_auto" to getString(R.string.auto_skip_verified_and_auto),
+            )),
+        Choice("autoSkipOutroBinge", getString(R.string.auto_skip_outro_binge), getString(R.string.auto_skip_outro_binge_hint), onOff()),
+        Choice("autoSkipOutro", getString(R.string.auto_skip_outro), getString(R.string.auto_skip_outro_hint), onOff()),
+        Choice("autoSkipOutroMode", getString(R.string.auto_skip_outro_mode), getString(R.string.auto_skip_outro_mode_hint),
             listOf(
                 "verified_only" to getString(R.string.auto_skip_verified),
                 "verified_and_auto" to getString(R.string.auto_skip_verified_and_auto),

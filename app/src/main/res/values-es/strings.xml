@@ -606,4 +606,10 @@
     <string name="auto_skip_mode_hint">Elige solo intros verificadas de IntroDB y capítulos, o también detección automática</string>
     <string name="auto_skip_verified">Solo verificadas</string>
     <string name="auto_skip_verified_and_auto">Verificadas + Automático</string>
+    <string name="auto_skip_outro_binge">Omitir créditos en maratón</string>
+    <string name="auto_skip_outro_binge_hint">Estilo Netflix: pasa al siguiente episodio al empezar los créditos en maratón</string>
+    <string name="auto_skip_outro">Omitir créditos siempre</string>
+    <string name="auto_skip_outro_hint">Pasa automáticamente al siguiente episodio en los créditos incluso en el primer episodio</string>
+    <string name="auto_skip_outro_mode">Origen de omisión de créditos</string>
+    <string name="auto_skip_outro_mode_hint">Elige solo créditos verificados de IntroDB y capítulos, o también detección automática</string>
 </resources>

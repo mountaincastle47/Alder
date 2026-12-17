@@ -606,4 +606,10 @@
     <string name="auto_skip_mode_hint">Escolha apenas intros verificadas do IntroDB e capítulos, ou também detecção automática</string>
     <string name="auto_skip_verified">Somente verificadas</string>
     <string name="auto_skip_verified_and_auto">Verificadas + Automático</string>
+    <string name="auto_skip_outro_binge">Pular créditos em maratona</string>
+    <string name="auto_skip_outro_binge_hint">Estilo Netflix: avança para o próximo episódio quando os créditos começam em maratona</string>
+    <string name="auto_skip_outro">Sempre pular créditos</string>
+    <string name="auto_skip_outro_hint">Avança automaticamente para o próximo episódio nos créditos mesmo no primeiro episódio</string>
+    <string name="auto_skip_outro_mode">Fonte do pulo de créditos</string>
+    <string name="auto_skip_outro_mode_hint">Escolha apenas créditos verificados do IntroDB e capítulos, ou também detecção automática</string>
 </resources>

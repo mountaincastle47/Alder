@@ -1847,6 +1847,7 @@ class PlayerActivity : Screen() {
     private var introDbAsked = false
     private var introDbFinished = false
     private var autoFallbackDone = false
+    private var outroAutoSkipped = false
 
     private fun fetchSegments() {
         if (!episodic || introDbAsked) return
@@ -1945,6 +1946,28 @@ class PlayerActivity : Screen() {
             skip.visibility = View.VISIBLE
         }
         if (now != null && skip.tag === now && System.currentTimeMillis() - skipShownAt > SKIP_SHOWN) { skipped += now; skip.visibility = View.GONE }
+        if (episodic && !isTrailer && !outroAutoSkipped && !stopAfter && !upNextDismissed &&
+            player.duration > 180_000L
+        ) {
+            val nextEp = nextVideo()
+            val hasVerifiedOutro = outroAt > 60_000L
+            val decision = Settings.shouldAutoSkipOutro(
+                alwaysSkip = Settings.autoSkipOutro(this),
+                bingeSkip = Settings.autoSkipOutroBinge(this),
+                isBinge = isBinge,
+                mode = Settings.autoSkipOutroMode(this),
+                hasVerifiedOutro = hasVerifiedOutro,
+                hasNextEpisode = nextEp != null,
+            )
+            if ((decision == "verified" && position >= outroAt) ||
+                (decision == "auto" && introDbFinished && player.duration - position <= Settings.autoOutroWindowMs(player.duration))
+            ) {
+                outroAutoSkipped = true
+                if (askStillWatching(quiet + 1)) showStillWatching(nextEp)
+                else playNext(quiet + 1)
+                return
+            }
+        }
         if (outroAt > 0 && position >= outroAt && player.duration - position < 60_000 &&
             !upNextDismissed && upNextPanel.visibility != View.VISIBLE && player.duration > 0) showUpNext()
         main.postDelayed(skipTask, 500)

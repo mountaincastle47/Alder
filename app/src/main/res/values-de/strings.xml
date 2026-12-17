@@ -602,4 +602,10 @@
     <string name="auto_skip_mode_hint">Nur verifizierte IntroDB- und Kapitel-Intros oder auch automatische Erkennung verwenden</string>
     <string name="auto_skip_verified">Nur verifizierte</string>
     <string name="auto_skip_verified_and_auto">Verifiziert + Automatisch</string>
+    <string name="auto_skip_outro_binge">Abspann beim Binge-Watching überspringen</string>
+    <string name="auto_skip_outro_binge_hint">Wie bei Netflix: beim Abspann im Binge-Modus direkt zur nächsten Folge wechseln</string>
+    <string name="auto_skip_outro">Abspann immer überspringen</string>
+    <string name="auto_skip_outro_hint">Bei Abspann automatisch zur nächsten Folge wechseln, auch bei der ersten Folge</string>
+    <string name="auto_skip_outro_mode">Abspann-Skip-Quelle</string>
+    <string name="auto_skip_outro_mode_hint">Nur verifizierte IntroDB- und Kapiteldaten oder auch automatische Erkennung verwenden</string>
 </resources>

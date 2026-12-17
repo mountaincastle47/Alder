@@ -604,4 +604,10 @@
     <string name="auto_skip_mode_hint">Choose verified IntroDB and chapters only, or also use automatic detection</string>
     <string name="auto_skip_verified">Verified only</string>
     <string name="auto_skip_verified_and_auto">Verified + Auto</string>
+    <string name="auto_skip_outro_binge">Auto-skip outros when binge-watching</string>
+    <string name="auto_skip_outro_binge_hint">Netflix-style: jump to the next episode when credits start during a binge</string>
+    <string name="auto_skip_outro">Always auto-skip outros</string>
+    <string name="auto_skip_outro_hint">Automatically advance to the next episode on credits even on the first episode</string>
+    <string name="auto_skip_outro_mode">Auto-skip outro source</string>
+    <string name="auto_skip_outro_mode_hint">Choose verified IntroDB and chapters only, or also use automatic end-credits detection</string>
 </resources>

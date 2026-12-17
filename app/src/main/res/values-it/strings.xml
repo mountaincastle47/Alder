@@ -606,4 +606,10 @@
     <string name="auto_skip_mode_hint">Scegli solo intro verificate IntroDB e capitoli, oppure anche il rilevamento automatico</string>
     <string name="auto_skip_verified">Solo verificate</string>
     <string name="auto_skip_verified_and_auto">Verificate + Automatico</string>
+    <string name="auto_skip_outro_binge">Salta titoli di coda in maratona</string>
+    <string name="auto_skip_outro_binge_hint">In stile Netflix: passa all’episodio successivo all’inizio dei titoli di coda</string>
+    <string name="auto_skip_outro">Salta sempre i titoli di coda</string>
+    <string name="auto_skip_outro_hint">Passa automaticamente all’episodio successivo sui titoli di coda anche al primo episodio</string>
+    <string name="auto_skip_outro_mode">Origine salto titoli di coda</string>
+    <string name="auto_skip_outro_mode_hint">Scegli solo dati verificati IntroDB e capitoli, oppure anche il rilevamento automatico</string>
 </resources>

@@ -606,4 +606,10 @@
     <string name="auto_skip_mode_hint">Choisissez uniquement les intros vérifiées IntroDB et chapitres, ou aussi la détection automatique</string>
     <string name="auto_skip_verified">Vérifiées uniquement</string>
     <string name="auto_skip_verified_and_auto">Vérifiées + Automatique</string>
+    <string name="auto_skip_outro_binge">Passer le générique de fin en enchaînement</string>
+    <string name="auto_skip_outro_binge_hint">Style Netflix : passe à l’épisode suivant dès le générique de fin</string>
+    <string name="auto_skip_outro">Toujours passer le générique de fin</string>
+    <string name="auto_skip_outro_hint">Passe automatiquement à l’épisode suivant au générique, même au premier épisode</string>
+    <string name="auto_skip_outro_mode">Source du saut de fin</string>
+    <string name="auto_skip_outro_mode_hint">Choisissez uniquement IntroDB et chapitres vérifiés, ou aussi la détection automatique</string>
 </resources>
