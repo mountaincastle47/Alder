@@ -600,4 +600,10 @@
     <string name="sort_size_quality">Cache, Plus grande taille, Meilleure qualité</string>
     <string name="sort_quality_smallest">Cache, Meilleure qualité, Plus petite taille</string>
     <string name="sort_addon_order">Cache, Ordre de l’extension</string>
+    <string name="auto_skip_binge">Passer les intros en enchaînement</string>
+    <string name="auto_skip_binge_hint">Style Netflix : passe automatiquement les intros lors du passage à l’épisode suivant</string>
+    <string name="auto_skip_mode">Source du saut automatique</string>
+    <string name="auto_skip_mode_hint">Choisissez uniquement les intros vérifiées IntroDB et chapitres, ou aussi la détection automatique</string>
+    <string name="auto_skip_verified">Vérifiées uniquement</string>
+    <string name="auto_skip_verified_and_auto">Vérifiées + Automatique</string>
 </resources>

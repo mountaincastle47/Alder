@@ -612,4 +612,10 @@
     <string name="sort_size_quality">مخزن مؤقتًا، أكبر حجم، أعلى جودة</string>
     <string name="sort_quality_smallest">مخزن مؤقتًا، أعلى جودة، أصغر حجم</string>
     <string name="sort_addon_order">مخزن مؤقتًا، ترتيب الإضافة</string>
+    <string name="auto_skip_binge">تخطي المقدمات عند المشاهدة المتواصلة</string>
+    <string name="auto_skip_binge_hint">بأسلوب Netflix: تخطي المقدمات تلقائيًا عند الانتقال للحلقة التالية</string>
+    <string name="auto_skip_mode">مصدر التخطي التلقائي</string>
+    <string name="auto_skip_mode_hint">اختر مقدمات IntroDB والفصول الموثقة فقط، أو أضف الكشف التلقائي</string>
+    <string name="auto_skip_verified">الموثقة فقط</string>
+    <string name="auto_skip_verified_and_auto">الموثقة + تلقائي</string>
 </resources>

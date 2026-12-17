@@ -596,4 +596,10 @@
     <string name="sort_size_quality">Cache, Größte Datei, Höchste Qualität</string>
     <string name="sort_quality_smallest">Cache, Höchste Qualität, Kleinste Datei</string>
     <string name="sort_addon_order">Cache, Add-on-Reihenfolge</string>
+    <string name="auto_skip_binge">Intros beim Binge-Watching überspringen</string>
+    <string name="auto_skip_binge_hint">Wie bei Netflix: Intros beim Wechsel zur nächsten Folge automatisch überspringen</string>
+    <string name="auto_skip_mode">Auto-Skip-Quelle</string>
+    <string name="auto_skip_mode_hint">Nur verifizierte IntroDB- und Kapitel-Intros oder auch automatische Erkennung verwenden</string>
+    <string name="auto_skip_verified">Nur verifizierte</string>
+    <string name="auto_skip_verified_and_auto">Verifiziert + Automatisch</string>
 </resources>

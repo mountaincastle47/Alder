@@ -1627,6 +1627,7 @@ class PlayerActivity : Screen() {
             .putExtra("label", "$name  ·  S${next.season} E${next.episode}")
             .putExtra("logo", meta?.logo).putExtra("still", next.thumbnail).putExtra("runtime", meta?.runtime)
             .putExtra("episode", "S${next.season} E${next.episode}  ·  ${next.title}")
+            .putExtra("binge", true)
             .putExtra("quiet", quietly).putExtra("sleepAt", sleepAt))
         finish()
     }
@@ -1844,6 +1845,8 @@ class PlayerActivity : Screen() {
     private val skipTask = Runnable { checkSegments() }
 
     private var introDbAsked = false
+    private var introDbFinished = false
+    private var autoFallbackDone = false
 
     private fun fetchSegments() {
         if (!episodic || introDbAsked) return
@@ -1862,6 +1865,7 @@ class PlayerActivity : Screen() {
             }
             Triple(part("intro"), part("recap"), part("outro"))
         }) { r ->
+            introDbFinished = true
             val (intro, recap, outro) = r.getOrNull() ?: return@background
             introDbSegments = listOfNotNull(
                 recap?.let { IntroSegment("Skip recap", it.first, it.second) },
@@ -1900,8 +1904,10 @@ class PlayerActivity : Screen() {
         main.removeCallbacks(skipTask)
         if (!started || player.isCurrentMediaItemLive) return run { main.postDelayed(skipTask, 500) }
         val position = player.currentPosition
+        val isBinge = intent.getBooleanExtra("binge", false)
+        val effectiveAutoSkip = Settings.autoSkipIntro(this) || (Settings.autoSkipBinge(this) && isBinge)
         val now = segments.firstOrNull { position >= it.startMs && position < it.endMs - 1_000 && it !in skipped }
-        if (now != null && Settings.autoSkipIntro(this) &&
+        if (now != null && effectiveAutoSkip &&
             (now.label.contains("intro", ignoreCase = true) || now.label.contains("recap", ignoreCase = true)) &&
             now.startMs !in autoSkippedStarts &&
             canSeek()
@@ -1910,6 +1916,23 @@ class PlayerActivity : Screen() {
             skipped += now
             skip.visibility = View.GONE
             player.seekTo(now.endMs)
+            main.postDelayed(skipTask, 500)
+            return
+        }
+        val hasVerifiedIntro = segments.any { it.label.contains("intro", ignoreCase = true) || it.label.contains("recap", ignoreCase = true) }
+        if (episodic && !isTrailer && introDbFinished && !autoFallbackDone &&
+            player.duration > 180_000L && position in 3_000L..20_000L && canSeek() &&
+            Settings.shouldAutoSkipIntro(
+                alwaysSkip = Settings.autoSkipIntro(this),
+                bingeSkip = Settings.autoSkipBinge(this),
+                isBinge = isBinge,
+                mode = Settings.autoSkipMode(this),
+                hasVerifiedIntro = hasVerifiedIntro,
+            ) == "auto"
+        ) {
+            autoFallbackDone = true
+            val maxTarget = (player.duration - 5_000L).coerceAtLeast(0L)
+            player.seekTo((position + 85_000L).coerceAtMost(maxTarget))
             main.postDelayed(skipTask, 500)
             return
         }

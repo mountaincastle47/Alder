@@ -600,4 +600,10 @@
     <string name="sort_size_quality">Cache, Maior tamanho, Maior qualidade</string>
     <string name="sort_quality_smallest">Cache, Maior qualidade, Menor tamanho</string>
     <string name="sort_addon_order">Cache, Ordem do complemento</string>
+    <string name="auto_skip_binge">Pular intros em maratona</string>
+    <string name="auto_skip_binge_hint">Estilo Netflix: pula automaticamente as intros ao avançar para o próximo episódio</string>
+    <string name="auto_skip_mode">Fonte do pulo automático</string>
+    <string name="auto_skip_mode_hint">Escolha apenas intros verificadas do IntroDB e capítulos, ou também detecção automática</string>
+    <string name="auto_skip_verified">Somente verificadas</string>
+    <string name="auto_skip_verified_and_auto">Verificadas + Automático</string>
 </resources>

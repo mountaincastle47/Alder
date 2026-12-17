@@ -87,6 +87,21 @@ object Settings {
     fun streamSortOrder(c: Context) = prefs(c).getString("streamSortOrder", "quality_size") ?: "quality_size"
     fun oledMode(c: Context) = prefs(c).getBoolean("oledMode", false)
     fun autoSkipIntro(c: Context) = prefs(c).getBoolean("autoSkipIntro", false)
+    fun autoSkipBinge(c: Context) = prefs(c).getBoolean("autoSkipBinge", true)
+    fun autoSkipMode(c: Context) = prefs(c).getString("autoSkipMode", "verified_only") ?: "verified_only"
+
+    fun shouldAutoSkipIntro(
+        alwaysSkip: Boolean,
+        bingeSkip: Boolean,
+        isBinge: Boolean,
+        mode: String,
+        hasVerifiedIntro: Boolean,
+    ): String {
+        val active = alwaysSkip || (bingeSkip && isBinge)
+        if (!active) return "none"
+        if (hasVerifiedIntro) return "verified"
+        return if (mode == "verified_and_auto") "auto" else "none"
+    }
     fun subtitlePosition(c: Context) = prefs(c).getInt("subPos", 12).coerceIn(0, 80)
     fun setSubtitlePosition(c: Context, pct: Int) = prefs(c).edit().putInt("subPos", pct.coerceIn(0, 80)).apply()
     /** "imdb", "letterboxd", "both" or "off"; Letterboxd needs [mdblistKey] and covers films only. */
@@ -323,7 +338,13 @@ class SettingsActivity : Screen() {
             listOf(false to getString(R.string.streams_auto), true to "PCM")),
         Choice("clearDialogue", getString(R.string.clear_dialogue), getString(R.string.clear_dialogue_setting_hint),
             listOf(false to off, true to on)),
+        Choice("autoSkipBinge", getString(R.string.auto_skip_binge), getString(R.string.auto_skip_binge_hint), onOff()),
         Choice("autoSkipIntro", getString(R.string.auto_skip_intro), getString(R.string.auto_skip_intro_hint), onOff()),
+        Choice("autoSkipMode", getString(R.string.auto_skip_mode), getString(R.string.auto_skip_mode_hint),
+            listOf(
+                "verified_only" to getString(R.string.auto_skip_verified),
+                "verified_and_auto" to getString(R.string.auto_skip_verified_and_auto),
+            )),
     ) }
     private val dubbed by lazy { listOf(
         Choice("dub", getString(R.string.dubbed), getString(R.string.dubbed_hint),

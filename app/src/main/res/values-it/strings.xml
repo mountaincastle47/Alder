@@ -600,4 +600,10 @@
     <string name="sort_size_quality">Cache, Dimensione maggiore, Qualità migliore</string>
     <string name="sort_quality_smallest">Cache, Qualità migliore, Dimensione minore</string>
     <string name="sort_addon_order">Cache, Ordine add-on</string>
+    <string name="auto_skip_binge">Salta intro in maratona</string>
+    <string name="auto_skip_binge_hint">In stile Netflix: salta automaticamente le intro passando all’episodio successivo</string>
+    <string name="auto_skip_mode">Origine salto automatico</string>
+    <string name="auto_skip_mode_hint">Scegli solo intro verificate IntroDB e capitoli, oppure anche il rilevamento automatico</string>
+    <string name="auto_skip_verified">Solo verificate</string>
+    <string name="auto_skip_verified_and_auto">Verificate + Automatico</string>
 </resources>

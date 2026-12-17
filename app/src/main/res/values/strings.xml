@@ -598,4 +598,10 @@
     <string name="sort_size_quality">Cached, Largest size, Highest quality</string>
     <string name="sort_quality_smallest">Cached, Highest quality, Smallest size</string>
     <string name="sort_addon_order">Cached, Add-on order</string>
+    <string name="auto_skip_binge">Auto-skip intros when binge-watching</string>
+    <string name="auto_skip_binge_hint">Netflix-style: automatically skip intros when advancing to the next episode</string>
+    <string name="auto_skip_mode">Auto-skip source</string>
+    <string name="auto_skip_mode_hint">Choose verified IntroDB and chapters only, or also use automatic detection</string>
+    <string name="auto_skip_verified">Verified only</string>
+    <string name="auto_skip_verified_and_auto">Verified + Auto</string>
 </resources>

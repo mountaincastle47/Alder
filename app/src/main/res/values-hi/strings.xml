@@ -596,4 +596,10 @@
     <string name="sort_size_quality">कैश, सबसे बड़ा आकार, उच्चतम गुणवत्ता</string>
     <string name="sort_quality_smallest">कैश, उच्चतम गुणवत्ता, सबसे छोटा आकार</string>
     <string name="sort_addon_order">कैश, ऐड-ऑन क्रम</string>
+    <string name="auto_skip_binge">बिंज-वॉचिंग में इंट्रो अपने-आप स्किप करें</string>
+    <string name="auto_skip_binge_hint">Netflix जैसा: अगले एपिसोड पर जाने पर इंट्रो अपने-आप स्किप करें</string>
+    <string name="auto_skip_mode">ऑटो-स्किप स्रोत</string>
+    <string name="auto_skip_mode_hint">केवल सत्यापित IntroDB और अध्याय चुनें, या स्वचालित पहचान भी उपयोग करें</string>
+    <string name="auto_skip_verified">केवल सत्यापित</string>
+    <string name="auto_skip_verified_and_auto">सत्यापित + स्वचालित</string>
 </resources>

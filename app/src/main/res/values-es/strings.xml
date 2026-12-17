@@ -600,4 +600,10 @@
     <string name="sort_size_quality">Caché, Mayor tamaño, Mayor calidad</string>
     <string name="sort_quality_smallest">Caché, Mayor calidad, Menor tamaño</string>
     <string name="sort_addon_order">Caché, Orden del complemento</string>
+    <string name="auto_skip_binge">Omitir intros en maratón</string>
+    <string name="auto_skip_binge_hint">Estilo Netflix: omite automáticamente las intros al pasar al siguiente episodio</string>
+    <string name="auto_skip_mode">Origen de omisión automática</string>
+    <string name="auto_skip_mode_hint">Elige solo intros verificadas de IntroDB y capítulos, o también detección automática</string>
+    <string name="auto_skip_verified">Solo verificadas</string>
+    <string name="auto_skip_verified_and_auto">Verificadas + Automático</string>
 </resources>
