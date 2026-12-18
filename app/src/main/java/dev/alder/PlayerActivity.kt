@@ -1841,7 +1841,6 @@ class PlayerActivity : Screen() {
     private var skipShownAt = 0L
     private val skipped = mutableSetOf<IntroSegment>() // shown once and left alone, or skipped: not offered again this time
     private val autoSkippedStarts = mutableSetOf<Long>() // prevents keyframe seekback from re-triggering auto-skip
-    private var lastSkip85TapAt = 0L
     private val skipTask = Runnable { checkSegments() }
 
     private var introDbAsked = false
@@ -2164,22 +2163,6 @@ class PlayerActivity : Screen() {
             if (player.playWhenReady) player.pause() else player.play()
         }
         val nextButton = button(getString(R.string.player_next_episode), R.drawable.ic_next_episode) { playNext() }
-        val skip85Button = if (type == "series") button("+85s", 0) {
-            val nowMs = System.currentTimeMillis()
-            if (nowMs - lastSkip85TapAt < 400L) return@button
-            lastSkip85TapAt = nowMs
-            if (canSeek()) {
-                val maxTarget = (player.duration - 5_000L).coerceAtLeast(0L)
-                val target = (player.currentPosition + 85_000L).coerceAtMost(maxTarget)
-                player.seekTo(target)
-                updateProgress()
-            }
-        }.apply {
-            text = "+85s"
-            textSize = SMALL
-            setTextColor(TUNGSTEN)
-            maxLines = 1
-        } else null
         val infoButton = button(getString(R.string.player_info), R.drawable.ic_info) {
             startActivity(Intent(this, DetailsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -2213,13 +2196,12 @@ class PlayerActivity : Screen() {
                     addView(View(context).apply { setBackgroundColor(GLASS_EDGE) },
                         LinearLayout.LayoutParams(dp(1), dp(22)).apply { topMargin = dp(14); marginStart = dp(10) })
                     addView(speedCell)
-                    if (skip85Button != null) addView(buttonCell(skip85Button))
                     addView(nextCell)
                     addView(buttonCell(infoButton))
                 }, LinearLayout.LayoutParams(0, -2, 1f))
             }
         }
-        for (button in listOfNotNull(streamButton, audioButton, speedButton, skip85Button, playPause, nextButton, infoButton))
+        for (button in listOfNotNull(streamButton, audioButton, speedButton, playPause, nextButton, infoButton))
             button.nextFocusUpId = bar.id
         playPause.id = View.generateViewId()
         bar.nextFocusDownId = playPause.id
