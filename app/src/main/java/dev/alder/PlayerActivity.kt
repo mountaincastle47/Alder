@@ -399,6 +399,8 @@ class PlayerActivity : Screen() {
     // source from the same second with that file attached, then selects it once its track shows up.
     private var addonSubs: List<Subtitle> = emptyList()
     private var refreshOptionsSubtitles: (() -> Unit)? = null
+    private var selectedAddonLangCode: String? = null
+    private val triedAddonSubUrls = mutableSetOf<String>()
     private var chosenSub: Subtitle? = null
     private val readySubs = mutableMapOf<String, SubtitleFiles.Ready?>() // add-on subtitle link -> local UTF-8 file
     private var selectAddonSub = false
@@ -837,10 +839,7 @@ class PlayerActivity : Screen() {
                 subPool.shutdownNow()
             }
             val all = collected.distinctBy { it.url }
-            all.groupBy { Languages.code(it.lang) ?: it.lang }.entries
-                .sortedWith(compareBy({ it.key != wantSub }, { it.key != "en" }, { Languages.name(it.key) }))
-                // The limit is per add-on: with one limit for all, OpenSubtitles' files filled it and SubDL's never showed.
-                .flatMap { (code, files) -> files.groupBy { it.addon }.values.flatMap { it.take(if (code == wantSub || code == "en") 3 else 1) } }
+            SmartSubtitlePicker.groupByLanguage(all, wantSub).flatMap { it.candidates }
         }) { r ->
             if (round < subsShown || isFinishing || isDestroyed) return@background
             subsShown = round
@@ -3013,20 +3012,29 @@ class PlayerActivity : Screen() {
                 chosenSubUrl = chosenSub?.url,
             )
 
+            val langGroups = SmartSubtitlePicker.groupByLanguage(addonSubs, Settings.subtitleLanguage(this))
+            val activeLangCode = selectedAddonLangCode ?: chosenSub?.let { SmartSubtitlePicker.normalizeLang(it.lang).first }
             val subChoices = mutableListOf<TrackChoice>()
-            subChoices.add(TrackChoice("sub:0", getString(R.string.state_off), isSelected = chosenSubIndex == 0, isOff = true))
+            subChoices.add(TrackChoice("sub:0", getString(R.string.state_off), isSelected = chosenSubIndex == 0 && activeLangCode == null, isOff = true))
             subs.forEachIndexed { i, group ->
                 val format = group.getTrackFormat(0)
                 subChoices.add(TrackChoice("sub:${1 + i}", trackName(format, false), getString(R.string.track_in_file),
-                    Languages.code(format.language), isSelected = chosenSubIndex == 1 + i))
+                    Languages.code(format.language), isSelected = chosenSubIndex == 1 + i && activeLangCode == null))
             }
-            addonSubs.forEachIndexed { i, sub ->
-                subChoices.add(TrackChoice("sub:${1 + subs.size + i}", sub.language, sub.addon,
-                    Languages.code(sub.lang), isSelected = chosenSubIndex == 1 + subs.size + i))
+            langGroups.forEach { grp ->
+                subChoices.add(
+                    TrackChoice(
+                        id = "lang:${grp.code}",
+                        name = grp.name,
+                        tag = "${grp.count}",
+                        langCode = grp.code,
+                        isSelected = loaded?.isSelected == true && activeLangCode == grp.code,
+                    ),
+                )
             }
 
             val (pinnedSubs, moreSubs) = partitionPinnedTracks(subChoices, Settings.subtitleLanguage(this), Settings.recentSubtitles(this))
-            val initialChosenSub = subChoices.getOrNull(chosenSubIndex)
+            val initialChosenSub = subChoices.firstOrNull { it.isSelected } ?: subChoices.firstOrNull()
             var currentSelectedSubId = initialChosenSub?.id ?: "sub:0"
 
             val timingCard = LinearLayout(this).apply {
@@ -3101,23 +3109,57 @@ class PlayerActivity : Screen() {
             }
 
             fun selectSubtitleTrack(track: TrackChoice) {
+                if (track.id.startsWith("lang:")) {
+                    val code = track.id.removePrefix("lang:")
+                    val grp = langGroups.firstOrNull { it.code == code } ?: return
+                    if (selectedAddonLangCode != code) {
+                        triedAddonSubUrls.clear()
+                    }
+                    selectedAddonLangCode = code
+                    Settings.addRecentSubtitle(this@PlayerActivity, code)
+                    val releaseText = listOfNotNull(currentSource?.stream?.filename, currentSource?.stream?.title, title).joinToString(" ")
+                    val videoDurationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
+                    val videoFps = player.videoFormat?.frameRate?.takeIf { it > 1f }?.toDouble()
+                    val skipSnapshot = triedAddonSubUrls.toSet()
+                    background({
+                        SmartSubtitlePicker.pickBestVerified(
+                            cacheDir = cacheDir,
+                            candidates = grp.candidates,
+                            releaseText = releaseText,
+                            videoId = videoId,
+                            videoDurationMs = videoDurationMs,
+                            videoFps = videoFps,
+                            skipUrls = skipSnapshot,
+                        )
+                    }) { r ->
+                        if (isFinishing || isDestroyed) return@background
+                        val picked = r.getOrNull() ?: return@background
+                        triedAddonSubUrls += picked.sourceUrl
+                        remember(picked.subtitle.lang, addonFile = true, pick = "addon:" + picked.sourceUrl)
+                        chosenSub = picked.subtitle
+                        subDelay = 0L
+                        textRenderer?.offsetUs = 0L
+                        selectAddonSub = true
+                        load(position(), play = player.playWhenReady)
+                    }
+                    return
+                }
+
                 val i = subChoices.indexOfFirst { it.id == track.id }
                 if (i < 0) return
+                selectedAddonLangCode = null
                 val p = player.trackSelectionParameters.buildUpon()
-                val sub = addonSubs.getOrNull(i - 1 - subs.size)
-                val lang = if (i == 0) "" else sub?.lang ?: subs[i - 1].getTrackFormat(0).language
-                remember(lang, addonFile = sub != null,
-                    pick = when { i == 0 -> ""; sub != null -> "addon:" + sub.url; else -> "file:" + subs[i - 1].getTrackFormat(0).id.orEmpty() })
+                val lang = if (i == 0) "" else subs[i - 1].getTrackFormat(0).language
+                remember(lang, addonFile = false,
+                    pick = if (i == 0) "" else "file:" + subs[i - 1].getTrackFormat(0).id.orEmpty())
                 if (i != 0) {
                     track.langCode?.let { Settings.addRecentSubtitle(this@PlayerActivity, it) }
                 }
-                player.trackSelectionParameters = when {
-                    i == 0 -> p.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
-                    sub == null -> p.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                player.trackSelectionParameters = if (i == 0) {
+                    p.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+                } else {
+                    p.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                         .setOverrideForType(TrackSelectionOverride(subs[i - 1].mediaTrackGroup, 0)).build()
-                    sub.url == chosenSub?.url && loaded != null -> p.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                        .setOverrideForType(TrackSelectionOverride(loaded.mediaTrackGroup, 0)).build()
-                    else -> { chosenSub = sub; subDelay = 0L; textRenderer?.offsetUs = 0L; selectAddonSub = true; load(position(), play = player.playWhenReady); return }
                 }
                 chosenSubIndex = i
                 currentSelectedSubId = track.id
