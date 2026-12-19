@@ -813,9 +813,30 @@ class PlayerActivity : Screen() {
         fun askSubs(stream: Stream?) = (++subsAsked).let { round -> background({
             // Every language: the profile's subtitle language and English first, three files from each add-on in its order,
             // then one file for each other language by name, so the list stays short enough for a remote.
-            val all = Stremio.addons(key).filter { it.serves("subtitles", type, videoId) }
-                .flatMap { a -> runCatching { a.subtitles(type, videoId, stream) }
-                    .onFailure { android.util.Log.w("Alder", "subtitles from ${a.name} failed", it) }.getOrDefault(emptyList()) }
+            val subAddons = Stremio.addons(key).filter { it.serves("subtitles", type, videoId) }
+            val subPool = java.util.concurrent.Executors.newCachedThreadPool()
+            val completion = java.util.concurrent.ExecutorCompletionService<List<Subtitle>>(subPool)
+            val futures = subAddons.map { a ->
+                completion.submit {
+                    runCatching { a.subtitles(type, videoId, stream) }
+                        .onFailure { android.util.Log.w("Alder", "subtitles from ${a.name} failed", it) }
+                        .getOrDefault(emptyList())
+                }
+            }
+            val collected = mutableListOf<Subtitle>()
+            if (stream != null) collected += stream.subtitles
+            val deadline = System.currentTimeMillis() + 10_000L
+            try {
+                repeat(futures.size) {
+                    val rem = (deadline - System.currentTimeMillis()).coerceAtLeast(0L)
+                    val done = completion.poll(rem, java.util.concurrent.TimeUnit.MILLISECONDS) ?: return@repeat
+                    collected += runCatching { done.get() }.getOrDefault(emptyList())
+                }
+            } finally {
+                futures.forEach { it.cancel(true) }
+                subPool.shutdownNow()
+            }
+            val all = collected.distinctBy { it.url }
             all.groupBy { Languages.code(it.lang) ?: it.lang }.entries
                 .sortedWith(compareBy({ it.key != wantSub }, { it.key != "en" }, { Languages.name(it.key) }))
                 // The limit is per add-on: with one limit for all, OpenSubtitles' files filled it and SubDL's never showed.
