@@ -815,12 +815,15 @@ class PlayerActivity : Screen() {
         fun askSubs(stream: Stream?) = (++subsAsked).let { round -> background({
             // Every language: the profile's subtitle language and English first, three files from each add-on in its order,
             // then one file for each other language by name, so the list stays short enough for a remote.
+            val osHash = stream?.url?.takeIf { it.startsWith("http") }?.let { u ->
+                SmartSubtitlePicker.computeOpenSubtitlesHash(u, stream.headers)
+            }
             val subAddons = Stremio.addons(key).filter { it.serves("subtitles", type, videoId) }
             val subPool = java.util.concurrent.Executors.newCachedThreadPool()
             val completion = java.util.concurrent.ExecutorCompletionService<List<Subtitle>>(subPool)
             val futures = subAddons.map { a ->
                 completion.submit {
-                    runCatching { a.subtitles(type, videoId, stream) }
+                    runCatching { a.subtitles(type, videoId, stream, osHash?.first, osHash?.second ?: 0L) }
                         .onFailure { android.util.Log.w("Alder", "subtitles from ${a.name} failed", it) }
                         .getOrDefault(emptyList())
                 }
@@ -3121,6 +3124,7 @@ class PlayerActivity : Screen() {
                     val videoDurationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
                     val videoFps = player.videoFormat?.frameRate?.takeIf { it > 1f }?.toDouble()
                     val skipSnapshot = triedAddonSubUrls.toSet()
+                    val refSubUrl = addonSubs.firstOrNull { it.matchType.equals("h", true) }?.url
                     background({
                         SmartSubtitlePicker.pickBestVerified(
                             cacheDir = cacheDir,
@@ -3130,6 +3134,7 @@ class PlayerActivity : Screen() {
                             videoDurationMs = videoDurationMs,
                             videoFps = videoFps,
                             skipUrls = skipSnapshot,
+                            referenceUrl = refSubUrl,
                         )
                     }) { r ->
                         if (isFinishing || isDestroyed) return@background
