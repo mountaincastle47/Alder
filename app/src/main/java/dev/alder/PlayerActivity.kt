@@ -488,8 +488,8 @@ class PlayerActivity : Screen() {
             }
         }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON) // ffmpeg after the TV's own decoders
         // Start after 2 s of video and 4 s after a stall, not 1 s and 2 s: big files stall again at once on 2 s.
-        val load = DefaultLoadControl.Builder().setBufferDurationsMs(DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
-            DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 2_000, 4_000)
+        val load = DefaultLoadControl.Builder().setBufferDurationsMs(120_000,
+            300_000, 1_500, 3_000)
             .apply { bufferBytesFor(Runtime.getRuntime().maxMemory())?.let(::setTargetBufferBytes) }.build()
         val selector = DefaultTrackSelector(this).apply {
             setParameters(buildUponParameters().setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true))
@@ -3124,7 +3124,13 @@ class PlayerActivity : Screen() {
                     val videoDurationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
                     val videoFps = player.videoFormat?.frameRate?.takeIf { it > 1f }?.toDouble()
                     val skipSnapshot = triedAddonSubUrls.toSet()
-                    val refSubUrl = addonSubs.firstOrNull { it.matchType.equals("h", true) }?.url
+                    val refSubUrl = SmartSubtitlePicker.pickBestReference(
+                        allSubs = addonSubs,
+                        targetUrl = "",
+                        releaseText = releaseText,
+                        videoId = videoId,
+                        videoFps = videoFps,
+                    )?.url
                     background({
                         SmartSubtitlePicker.pickBestVerified(
                             cacheDir = cacheDir,
