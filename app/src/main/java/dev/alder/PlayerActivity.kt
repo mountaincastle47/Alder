@@ -414,6 +414,30 @@ class PlayerActivity : Screen() {
     private var subsOn = true
     private var viewerAddonSub = false // the viewer chose the addon file, over the file's own in the same language
     private val dialogueProcessor = DialogueAudioProcessor()
+    private val speechVadProcessor = SpeechVadAudioProcessor()
+    private val liveAutoSyncer = LiveSubtitleAutoSyncer()
+    @Volatile private var lastKnownPosMs = 0L
+    private var activeEmbCueStartMs = -1L
+    private var activeEmbCueText = ""
+    private lateinit var externalSubView: SubtitleView
+    private var lastExternalSubLines: List<String> = emptyList()
+    private val extSubTask = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            if (liveAutoSyncer.hasExternalSub && ::player.isInitialized) {
+                val pos = player.currentPosition.coerceAtLeast(0L)
+                lastKnownPosMs = pos
+                val lines = liveAutoSyncer.activeLinesAt(pos, subDelay)
+                if (lines != lastExternalSubLines) {
+                    lastExternalSubLines = lines
+                    externalSubView.setCues(
+                        lines.map { androidx.media3.common.text.Cue.Builder().setText(it).build() }
+                    )
+                }
+                main.postDelayed(this, 150L)
+            }
+        }
+    }
     @Volatile private var decodeAudio = false
     @Volatile private var retryWithPcm = false
     @Volatile private var speed = 1f // playback speed: the audio sink decodes to PCM for any but 1x
@@ -466,9 +490,12 @@ class PlayerActivity : Screen() {
         decodeAudio = Settings.decodeAudio(this)
         speed = if (isTrailer || isLiveType(type)) 1f else Settings.titleChoice(this, metaId)?.speed?.takeIf { it in SPEEDS } ?: 1f // kept per title, like audio and subtitles
         dialogueProcessor.enabled = Settings.clearDialogue(this)
+        speechVadProcessor.onRmsWindow = { db ->
+            liveAutoSyncer.onAudioRms(lastKnownPosMs, db)
+        }
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-                playbackAudioSink(context, dialogueProcessor) { decodeAudio || retryWithPcm || speed != 1f }
+                playbackAudioSink(context, dialogueProcessor, speechVadProcessor) { decodeAudio || retryWithPcm || speed != 1f }
 
             override fun buildTextRenderers(
                 context: Context,
@@ -552,8 +579,19 @@ class PlayerActivity : Screen() {
         val (bArt, bShade) = buildBackdrop()
         backdropArt = bArt
         backdropShade = bShade
+        externalSubView = SubtitleView(this).apply {
+            setApplyEmbeddedStyles(false)
+            setApplyEmbeddedFontSizes(false)
+            setStyle(CaptionStyleCompat(Settings.subtitleColor(this@PlayerActivity),
+                if (Settings.subtitleBackground(this@PlayerActivity)) 0xB3000000.toInt() else Color.TRANSPARENT, Color.TRANSPARENT,
+                CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW, Color.BLACK, null))
+            setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * (Settings.subtitleSize(this@PlayerActivity) / 100f))
+            setBottomPaddingFraction(Settings.subtitlePosition(this@PlayerActivity) / 100f)
+            visibility = View.GONE
+        }
         screen = FrameLayout(this).apply {
             addView(view, FrameLayout.LayoutParams(-1, -1))
+            addView(externalSubView, FrameLayout.LayoutParams(-1, -1))
             addView(backdropArt, FrameLayout.LayoutParams(-1, -1))
             addView(backdropShade, FrameLayout.LayoutParams(-1, -1))
             addView(pausedShade, FrameLayout.LayoutParams(-1, -1))
@@ -699,11 +737,36 @@ class PlayerActivity : Screen() {
             }
 
             override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
-                if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) {
                     seekedAt = System.currentTimeMillis()
                     lastPosition = new.positionMs // a jump is not watched time
                     skipped.clear() // back into an intro: offer it again
                     skip.tag = null // with a new 10 s window, not the old one
+                    liveAutoSyncer.onSeek()
+                    activeEmbCueStartMs = -1L
+                    activeEmbCueText = ""
+                }
+            }
+
+            override fun onCues(cueGroup: androidx.media3.common.text.CueGroup) {
+                if (!liveAutoSyncer.hasExternalSub) return
+                val pos = player.currentPosition.coerceAtLeast(0L)
+                val joined = cueGroup.cues.mapNotNull { it.text?.toString()?.trim() }
+                    .filter { it.isNotEmpty() }
+                    .joinToString("\n")
+                if (joined.isNotEmpty()) {
+                    if (activeEmbCueStartMs >= 0L && joined != activeEmbCueText) {
+                        liveAutoSyncer.onEmbeddedCue(activeEmbCueStartMs, pos)
+                        activeEmbCueStartMs = pos
+                        activeEmbCueText = joined
+                    } else if (activeEmbCueStartMs < 0L) {
+                        activeEmbCueStartMs = pos
+                        activeEmbCueText = joined
+                    }
+                } else if (activeEmbCueStartMs >= 0L) {
+                    liveAutoSyncer.onEmbeddedCue(activeEmbCueStartMs, pos)
+                    activeEmbCueStartMs = -1L
+                    activeEmbCueText = ""
                 }
             }
 
@@ -711,6 +774,9 @@ class PlayerActivity : Screen() {
                 updateSpeedAvailability()
                 trackStatus.text = trackStatus(tracks)
                 refreshBadges(tracks)
+                if (liveAutoSyncer.hasExternalSub) {
+                    configureAutoSyncAnchor(tracks)
+                }
                 if (selectAddonSub) tracks.groups.firstOrNull(::isAddonSub)?.let { g ->
                     selectAddonSub = false
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
@@ -2832,9 +2898,13 @@ class PlayerActivity : Screen() {
 
         var currentBg = Settings.subtitleBackground(this)
         fun applySubtitleStyle() {
-            view.subtitleView?.setStyle(CaptionStyleCompat(Settings.subtitleColor(this@PlayerActivity),
+            val style = CaptionStyleCompat(Settings.subtitleColor(this@PlayerActivity),
                 if (currentBg) 0xB3000000.toInt() else Color.TRANSPARENT, Color.TRANSPARENT,
-                CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW, Color.BLACK, null))
+                CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW, Color.BLACK, null)
+            view.subtitleView?.setStyle(style)
+            externalSubView.setStyle(style)
+            externalSubView.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * (Settings.subtitleSize(this@PlayerActivity) / 100f))
+            externalSubView.setBottomPaddingFraction(Settings.subtitlePosition(this@PlayerActivity) / 100f)
         }
 
         val colors = listOf(
@@ -3150,8 +3220,8 @@ class PlayerActivity : Screen() {
                         chosenSub = picked.subtitle
                         subDelay = 0L
                         textRenderer?.offsetUs = 0L
-                        selectAddonSub = true
-                        load(position(), play = player.playWhenReady)
+                        activateExternalSubtitle(picked.subtitle, picked.content)
+                        updateSubSelection(track.id)
                     }
                     return
                 }
@@ -3159,6 +3229,7 @@ class PlayerActivity : Screen() {
                 val i = subChoices.indexOfFirst { it.id == track.id }
                 if (i < 0) return
                 selectedAddonLangCode = null
+                deactivateExternalSubtitle()
                 val p = player.trackSelectionParameters.buildUpon()
                 val lang = if (i == 0) "" else subs[i - 1].getTrackFormat(0).language
                 remember(lang, addonFile = false,
@@ -3566,12 +3637,87 @@ class PlayerActivity : Screen() {
     private fun setSubtitleDelay(newDelay: Long) {
         val oldDelay = subDelay
         subDelay = newDelay
+        if (liveAutoSyncer.hasExternalSub) {
+            liveAutoSyncer.onManualDelayAdjusted()
+            val pos = player.currentPosition.coerceAtLeast(0L)
+            val lines = liveAutoSyncer.activeLinesAt(pos, subDelay)
+            lastExternalSubLines = lines
+            externalSubView.setCues(lines.map { androidx.media3.common.text.Cue.Builder().setText(it).build() })
+            return
+        }
         textRenderer?.offsetUs = subDelay * 1000L
         // A seek to the same second drops cues already queued for the old timing. Only where the file can seek: ExoPlayer
         // takes any seek in a file it can't seek as a seek to 0:00, so Right (subtitle later) restarted the film, which
         // the 1.2 fix (canSeek) had stopped for scrubbing.
         if (subDelay > oldDelay && player.isCurrentMediaItemSeekable) {
             player.seekTo(player.currentPosition)
+        }
+    }
+
+    private fun activateExternalSubtitle(sub: Subtitle, content: String) {
+        chosenSub = sub
+        activeEmbCueStartMs = -1L
+        activeEmbCueText = ""
+        liveAutoSyncer.loadExternal(content)
+        if (!liveAutoSyncer.hasExternalSub) return
+        view.subtitleView?.visibility = View.GONE
+        externalSubView.setStyle(CaptionStyleCompat(Settings.subtitleColor(this),
+            if (Settings.subtitleBackground(this)) 0xB3000000.toInt() else Color.TRANSPARENT, Color.TRANSPARENT,
+            CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW, Color.BLACK, null))
+        externalSubView.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * (Settings.subtitleSize(this) / 100f))
+        externalSubView.setBottomPaddingFraction(Settings.subtitlePosition(this) / 100f)
+        externalSubView.visibility = View.VISIBLE
+        lastExternalSubLines = emptyList()
+        main.removeCallbacks(extSubTask)
+        main.post(extSubTask)
+        if (::player.isInitialized) {
+            configureAutoSyncAnchor(player.currentTracks)
+        }
+    }
+
+    private fun deactivateExternalSubtitle() {
+        liveAutoSyncer.clear()
+        speechVadProcessor.enabled = false
+        main.removeCallbacks(extSubTask)
+        activeEmbCueStartMs = -1L
+        activeEmbCueText = ""
+        lastExternalSubLines = emptyList()
+        if (::externalSubView.isInitialized) {
+            externalSubView.setCues(emptyList())
+            externalSubView.visibility = View.GONE
+        }
+        view.subtitleView?.visibility = View.VISIBLE
+    }
+
+    private fun configureAutoSyncAnchor(tracks: Tracks) {
+        if (!liveAutoSyncer.hasExternalSub) {
+            speechVadProcessor.enabled = false
+            return
+        }
+        val textGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT && !isAddonSub(it) }
+        val bestGroup = textGroups.maxByOrNull { grp ->
+            val fmt = grp.getTrackFormat(0)
+            val label = (fmt.label ?: "").lowercase(Locale.US)
+            val lang = (fmt.language ?: "").lowercase(Locale.US)
+            val mime = (fmt.sampleMimeType ?: "").lowercase(Locale.US)
+            var score = 0
+            if (mime.contains("pgs") || mime.contains("vobsub") || mime.contains("dvb")) score -= 500
+            if ((fmt.selectionFlags and C.SELECTION_FLAG_FORCED) != 0 || "forced" in label || "signs" in label) score -= 200
+            if ("sdh" in label || "hearing" in label) score -= 30
+            if ("full" in label) score += 30
+            if (lang == "en" || lang == "eng") score += 50
+            score
+        }
+        val bestMime = bestGroup?.getTrackFormat(0)?.sampleMimeType?.lowercase(Locale.US) ?: ""
+        val usable = bestGroup != null && !bestMime.contains("pgs") && !bestMime.contains("vobsub") && !bestMime.contains("dvb")
+        if (usable && bestGroup != null) {
+            speechVadProcessor.enabled = false
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .setOverrideForType(TrackSelectionOverride(bestGroup.mediaTrackGroup, 0))
+                .build()
+        } else {
+            speechVadProcessor.enabled = true
         }
     }
 
@@ -3697,6 +3843,8 @@ class PlayerActivity : Screen() {
         opened?.close()
         opened = null
         main.removeCallbacks(loadingTask)
+        main.removeCallbacks(extSubTask)
+        speechVadProcessor.enabled = false
         if (::status.isInitialized) player.release()
         super.onDestroy()
     }

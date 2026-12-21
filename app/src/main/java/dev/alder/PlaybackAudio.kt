@@ -101,6 +101,7 @@ internal fun resolveSpeedChange(
 internal fun playbackAudioSink(
     context: Context,
     dialogue: DialogueAudioProcessor,
+    vad: SpeechVadAudioProcessor? = null,
     usePcm: () -> Boolean
 ): AudioSink {
     val provider = object : ForwardingAudioOutputProvider(AudioTrackAudioOutputProvider.Builder(context).build()) {
@@ -135,8 +136,9 @@ internal fun playbackAudioSink(
             return output
         }
     }
+    val processors = if (vad != null) arrayOf<androidx.media3.common.audio.AudioProcessor>(dialogue, vad) else arrayOf<androidx.media3.common.audio.AudioProcessor>(dialogue)
     return DefaultAudioSink.Builder(context).setAudioOutputProvider(provider)
-        .setAudioProcessors(arrayOf(dialogue)).build()
+        .setAudioProcessors(processors).build()
 }
 
 internal fun audioOutputFailure(errorCode: Int): Boolean = when (errorCode) {
