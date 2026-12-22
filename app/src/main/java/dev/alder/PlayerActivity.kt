@@ -538,8 +538,12 @@ class PlayerActivity : Screen() {
         pickedSub = remembered?.takeIf { it.subtitleVideo == videoId }?.subtitle
         if (pickedSub != null) { subsOn = true; viewerAddonSub = pickedSub!!.startsWith("addon:") }
         // Release files carry many dubs; start in the chosen language (the TV's unless Settings says) instead of the first.
+        val prefSubList = buildList {
+            if (wantSub.isNotBlank()) add(wantSub)
+            addAll(Settings.subtitleLanguages(this@PlayerActivity))
+        }.distinct()
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setPreferredAudioLanguage(wantAudio).setPreferredTextLanguage(wantSub).build()
+            .setPreferredAudioLanguage(wantAudio).setPreferredTextLanguages(*prefSubList.toTypedArray()).build()
         view = PlayerView(this).apply {
             player = this@PlayerActivity.player
             keepScreenOn = true
@@ -884,15 +888,20 @@ class PlayerActivity : Screen() {
         fun askSubs(stream: Stream?) = (++subsAsked).let { round -> background({
             // Every language: the profile's subtitle language and English first, three files from each add-on in its order,
             // then one file for each other language by name, so the list stays short enough for a remote.
+            val prefSubs = buildList {
+                if (wantSub.isNotBlank()) add(wantSub)
+                addAll(Settings.subtitleLanguages(this@PlayerActivity))
+            }.distinct()
+            val prefSubsCsv = prefSubs.joinToString(",")
             val osHash = stream?.url?.takeIf { it.startsWith("http") }?.let { u ->
                 SmartSubtitlePicker.computeOpenSubtitlesHash(u, stream.headers)
             }
-            val subAddons = Stremio.addons(key).filter { it.serves("subtitles", type, videoId) }
+            val subAddons = Stremio.addons(key).subtitleAddonsFor(type, videoId)
             val subPool = java.util.concurrent.Executors.newCachedThreadPool()
             val completion = java.util.concurrent.ExecutorCompletionService<List<Subtitle>>(subPool)
             val futures = subAddons.map { a ->
                 completion.submit {
-                    runCatching { a.subtitles(type, videoId, stream, osHash?.first, osHash?.second ?: 0L) }
+                    runCatching { a.subtitles(type, videoId, stream, osHash?.first, osHash?.second ?: 0L, prefSubs) }
                         .onFailure { android.util.Log.w("Alder", "subtitles from ${a.name} failed", it) }
                         .getOrDefault(emptyList())
                 }
@@ -911,7 +920,7 @@ class PlayerActivity : Screen() {
                 subPool.shutdownNow()
             }
             val all = collected.distinctBy { it.url }
-            SmartSubtitlePicker.groupByLanguage(all, wantSub).flatMap { it.candidates }
+            SmartSubtitlePicker.groupByLanguage(all, prefSubsCsv).flatMap { it.candidates }
         }) { r ->
             if (round < subsShown || isFinishing || isDestroyed) return@background
             subsShown = round
@@ -937,7 +946,10 @@ class PlayerActivity : Screen() {
                 return@background
             }
             main.removeCallbacks(stopWaiting)
-            if (chosenSub == null) chosenSub = exact ?: addonSubs.firstOrNull { Languages.same(it.lang, wantSub) } // attached, picked above
+            if (chosenSub == null) chosenSub = exact ?: Settings.subtitleLanguages(this@PlayerActivity).let { prefs ->
+                (listOf(wantSub) + prefs).filter { it.isNotBlank() }.distinct()
+                    .firstNotNullOfOrNull { lang -> addonSubs.firstOrNull { Languages.same(it.lang, lang) } }
+            } // attached, picked above
             stopWaiting.run()
         } }
         askSubs(sources.firstOrNull()?.stream)
@@ -3088,7 +3100,8 @@ class PlayerActivity : Screen() {
                 chosenSubUrl = chosenSub?.url,
             )
 
-            val langGroups = SmartSubtitlePicker.groupByLanguage(addonSubs, Settings.subtitleLanguage(this))
+            val prefSubCsv = Settings.subtitleLanguagesCsv(this)
+            val langGroups = SmartSubtitlePicker.groupByLanguage(addonSubs, prefSubCsv)
             val activeLangCode = selectedAddonLangCode ?: chosenSub?.let { SmartSubtitlePicker.normalizeLang(it.lang).first }
             val subChoices = mutableListOf<TrackChoice>()
             subChoices.add(TrackChoice("sub:0", getString(R.string.state_off), isSelected = chosenSubIndex == 0 && activeLangCode == null, isOff = true))
@@ -3164,7 +3177,7 @@ class PlayerActivity : Screen() {
                     holder.check.visibility = if (isSel) View.VISIBLE else View.INVISIBLE
                     holder.name.setTextColor(if (isSel || holder.row.isFocused) TEXT else TEXT_2)
 
-                    val isPref = !track.isOff && Languages.match(track.langCode, Settings.subtitleLanguage(this@PlayerActivity)) > 0
+                    val isPref = !track.isOff && Settings.subtitleLanguages(this@PlayerActivity).any { Languages.match(track.langCode, it) > 0 }
                     val isRec = !track.isOff && Settings.recentSubtitles(this@PlayerActivity).any { Languages.match(track.langCode, it) > 0 }
 
                     val badgeLabel = when {
@@ -3260,7 +3273,7 @@ class PlayerActivity : Screen() {
                     val (row, holder) = createTrackRow(
                         track = track,
                         isSelected = track.id == currentSelectedSubId,
-                        isPreferred = !track.isOff && Languages.match(track.langCode, Settings.subtitleLanguage(this)) > 0,
+                        isPreferred = !track.isOff && Settings.subtitleLanguages(this).any { Languages.match(track.langCode, it) > 0 },
                         isRecent = !track.isOff && Settings.recentSubtitles(this).any { Languages.match(track.langCode, it) > 0 },
                         onUpToTabs = if (idx == 0) { { tabPills[0].requestFocus() } } else null,
                         onClick = { selectSubtitleTrack(track) }
@@ -3281,7 +3294,7 @@ class PlayerActivity : Screen() {
                     val (row, holder) = createTrackRow(
                         track = track,
                         isSelected = track.id == currentSelectedSubId,
-                        isPreferred = Languages.match(track.langCode, Settings.subtitleLanguage(this)) > 0,
+                        isPreferred = Settings.subtitleLanguages(this).any { Languages.match(track.langCode, it) > 0 },
                         isRecent = Settings.recentSubtitles(this).any { Languages.match(track.langCode, it) > 0 },
                         onUpToTabs = if (pinnedSubs.isEmpty() && idx == 0) { { tabPills[0].requestFocus() } } else null,
                         onClick = { selectSubtitleTrack(track) }

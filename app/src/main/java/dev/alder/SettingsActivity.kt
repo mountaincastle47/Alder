@@ -201,9 +201,22 @@ object Settings {
         .orEmpty().ifEmpty { Languages.code(Locale.getDefault().toLanguageTag()) ?: "en" }
     fun preferredAudio(c: Context, metaId: String?): String = metaId?.let { titleChoice(c, it)?.audio } ?: audioLanguage(c)
     fun fallbackAudio(c: Context): String = prefs(c).getString(profileKey(c, "audioFallback"), "en").orEmpty()
-    /** Two-letter code of the subtitles to start with: the TV's language unless one is picked. */
-    fun subtitleLanguage(c: Context): String = prefs(c).getString(profileKey(c, "subLang"), "")
-        .orEmpty().ifEmpty { Languages.code(Locale.getDefault().toLanguageTag()) ?: "en" }
+    /** Ordered list of preferred subtitle language codes for this profile (defaults to device language). */
+    fun subtitleLanguages(c: Context): List<String> {
+        val raw = prefs(c).getString(profileKey(c, "subLang"), "").orEmpty()
+        val parsed = raw.split(',', ';')
+            .mapNotNull { token -> token.trim().takeIf { it.isNotEmpty() }?.let { Languages.code(it) } }
+            .distinct()
+        return parsed.ifEmpty { listOf(Languages.code(Locale.getDefault().toLanguageTag()) ?: "en") }
+    }
+    fun subtitleLanguagesCsv(c: Context): String = subtitleLanguages(c).joinToString(",")
+    fun setSubtitleLanguages(c: Context, codes: List<String>) {
+        val cleaned = codes.mapNotNull { Languages.code(it) }.distinct()
+            .ifEmpty { listOf(Languages.code(Locale.getDefault().toLanguageTag()) ?: "en") }
+        prefs(c).edit().putString(profileKey(c, "subLang"), cleaned.joinToString(",")).apply()
+    }
+    /** Primary preferred subtitle language code (first entry in [subtitleLanguages]). */
+    fun subtitleLanguage(c: Context): String = subtitleLanguages(c).first()
     fun subtitleSize(c: Context) = prefs(c).getInt("subSize", 100) // percent of Media3's default size
     fun subtitleColorName(c: Context): String = prefs(c).getString("subColor", "white").orEmpty().ifEmpty { "white" }
     fun subtitleColor(c: Context) = subtitleColorValue(subtitleColorName(c))
@@ -638,7 +651,7 @@ class SettingsActivity : Screen() {
             }
             Group.SUBTITLES -> {
                 subtitles.forEach(::choiceRow)
-                languageRow("subLang", getString(R.string.subtitle_language), getString(R.string.subtitle_language_hint))
+                subLanguagesRow(getString(R.string.subtitle_language), getString(R.string.subtitle_language_hint))
                 subtitleLooks.forEach(::choiceRow)
             }
             Group.ADDONS -> {
@@ -954,6 +967,39 @@ class SettingsActivity : Screen() {
                 prefs.edit().putString(Settings.profileKey(this, key), codes[i]).apply()
                 refresh.forEach { it() }
             }
+        }
+        refresh += ::draw
+        draw()
+    }
+
+    /** Multi-select preferred subtitle languages for this profile in priority order (keeps at least 1 selected). */
+    private fun subLanguagesRow(label: String, help: String) {
+        val value = text("", BODY, color = TEXT_2)
+        fun current() = Settings.subtitleLanguages(this)
+        fun draw() {
+            value.text = current().joinToString(", ") { Languages.name(it) } + "  ›"
+        }
+        fun openPicker(focus: Int = 0) {
+            val selected = current()
+            val codes = (selected + listOf("en", "ko", "fr") + Languages.all).distinct()
+            val labels = codes.map { code ->
+                val mark = if (code in selected) "✓  " else "     "
+                mark + Languages.name(code)
+            }
+            choose(label, labels, focus = focus.coerceIn(0, codes.lastIndex)) { i ->
+                val picked = codes[i]
+                val next = if (picked in selected) {
+                    if (selected.size <= 1) selected else selected.filterNot { it == picked }
+                } else {
+                    selected + picked
+                }
+                Settings.setSubtitleLanguages(this, next)
+                refresh.forEach { it() }
+                openPicker(focus = i)
+            }
+        }
+        settingRow(label, value, help, perProfile = true, focus = { value.setTextColor(if (it) TUNGSTEN else TEXT_2) }) {
+            openPicker(0)
         }
         refresh += ::draw
         draw()
