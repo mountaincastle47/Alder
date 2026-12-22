@@ -3100,12 +3100,19 @@ class PlayerActivity : Screen() {
                 chosenSubUrl = chosenSub?.url,
             )
 
+            val prefSubList = Settings.subtitleLanguages(this)
+            val prefSubCodes = prefSubList.map { SmartSubtitlePicker.normalizeLang(it).first }.toSet()
             val prefSubCsv = Settings.subtitleLanguagesCsv(this)
-            val langGroups = SmartSubtitlePicker.groupByLanguage(addonSubs, prefSubCsv)
+            val allLangGroups = SmartSubtitlePicker.groupByLanguage(addonSubs, prefSubCsv)
             val activeLangCode = selectedAddonLangCode ?: chosenSub?.let { SmartSubtitlePicker.normalizeLang(it.lang).first }
+            val langGroups = SmartSubtitlePicker.filterGroupsToPreferred(allLangGroups, prefSubCsv, activeLangCode)
+            val visibleSubs = subs.withIndex().filter { (_, group) ->
+                val lang = group.getTrackFormat(0).language
+                group.isSelected || lang.isNullOrBlank() || SmartSubtitlePicker.normalizeLang(lang).first in prefSubCodes
+            }.ifEmpty { subs.withIndex().toList() }
             val subChoices = mutableListOf<TrackChoice>()
             subChoices.add(TrackChoice("sub:0", getString(R.string.state_off), isSelected = chosenSubIndex == 0 && activeLangCode == null, isOff = true))
-            subs.forEachIndexed { i, group ->
+            visibleSubs.forEach { (i, group) ->
                 val format = group.getTrackFormat(0)
                 subChoices.add(TrackChoice("sub:${1 + i}", trackName(format, false), getString(R.string.track_in_file),
                     Languages.code(format.language), isSelected = chosenSubIndex == 1 + i && activeLangCode == null))
