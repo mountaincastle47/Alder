@@ -983,19 +983,51 @@ class SettingsActivity : Screen() {
             val selected = current()
             val codes = (selected + listOf("en", "ko", "fr") + Languages.all).distinct()
             val labels = codes.map { code ->
-                val mark = if (code in selected) "✓  " else "     "
-                mark + Languages.name(code)
+                val selIdx = selected.indexOf(code)
+                if (selIdx >= 0) "✓ ${selIdx + 1}. ${Languages.name(code)}" else "      ${Languages.name(code)}"
             }
             choose(label, labels, focus = focus.coerceIn(0, codes.lastIndex)) { i ->
                 val picked = codes[i]
-                val next = if (picked in selected) {
-                    if (selected.size <= 1) selected else selected.filterNot { it == picked }
+                val selIdx = selected.indexOf(picked)
+                if (selIdx < 0) {
+                    Settings.setSubtitleLanguages(this, selected + picked)
+                    refresh.forEach { it() }
+                    openPicker(focus = i)
                 } else {
-                    selected + picked
+                    val actions = buildList {
+                        if (selIdx > 0) {
+                            add(getString(R.string.addons_move_up) to {
+                                val next = selected.toMutableList()
+                                next[selIdx] = next[selIdx - 1].also { next[selIdx - 1] = next[selIdx] }
+                                Settings.setSubtitleLanguages(this@SettingsActivity, next)
+                                selIdx - 1
+                            })
+                        }
+                        if (selIdx < selected.lastIndex) {
+                            add(getString(R.string.addons_move_down) to {
+                                val next = selected.toMutableList()
+                                next[selIdx] = next[selIdx + 1].also { next[selIdx + 1] = next[selIdx] }
+                                Settings.setSubtitleLanguages(this@SettingsActivity, next)
+                                selIdx + 1
+                            })
+                        }
+                        if (selected.size > 1) {
+                            add(getString(R.string.action_remove) to {
+                                Settings.setSubtitleLanguages(this@SettingsActivity, selected.filterNot { it == picked })
+                                selIdx.coerceAtLeast(0)
+                            })
+                        }
+                    }
+                    if (actions.isEmpty()) {
+                        openPicker(focus = i)
+                    } else {
+                        choose(Languages.name(picked), actions.map { it.first }) { a ->
+                            val nextFocus = actions[a].second()
+                            refresh.forEach { it() }
+                            openPicker(focus = nextFocus)
+                        }
+                    }
                 }
-                Settings.setSubtitleLanguages(this, next)
-                refresh.forEach { it() }
-                openPicker(focus = i)
             }
         }
         settingRow(label, value, help, perProfile = true, focus = { value.setTextColor(if (it) TUNGSTEN else TEXT_2) }) {
