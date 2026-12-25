@@ -612,4 +612,9 @@
     <string name="auto_skip_outro_hint">Passa automaticamente all’episodio successivo sui titoli di coda anche al primo episodio</string>
     <string name="auto_skip_outro_mode">Origine salto titoli di coda</string>
     <string name="auto_skip_outro_mode_hint">Scegli solo dati verificati IntroDB e capitoli, oppure anche il rilevamento automatico</string>
+    <string name="timing_auto_sync">Auto-sincro</string>
+    <string name="timing_type_delay">Inserisci ritardo…</string>
+    <string name="timing_type_title">Imposta ritardo sottotitoli (s)</string>
+    <string name="timing_type_hint">es. -2.5, +10.3 o 0</string>
+    <string name="timing_type_apply">Applica</string>
 </resources>

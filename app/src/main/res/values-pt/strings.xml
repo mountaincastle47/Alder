@@ -612,4 +612,9 @@
     <string name="auto_skip_outro_hint">Avança automaticamente para o próximo episódio nos créditos mesmo no primeiro episódio</string>
     <string name="auto_skip_outro_mode">Fonte do pulo de créditos</string>
     <string name="auto_skip_outro_mode_hint">Escolha apenas créditos verificados do IntroDB e capítulos, ou também detecção automática</string>
+    <string name="timing_auto_sync">Auto-sincronizar</string>
+    <string name="timing_type_delay">Digitar atraso…</string>
+    <string name="timing_type_title">Definir atraso das legendas (s)</string>
+    <string name="timing_type_hint">ex. -2.5, +10.3 ou 0</string>
+    <string name="timing_type_apply">Aplicar</string>
 </resources>

@@ -612,4 +612,9 @@
     <string name="auto_skip_outro_hint">Passe automatiquement à l’épisode suivant au générique, même au premier épisode</string>
     <string name="auto_skip_outro_mode">Source du saut de fin</string>
     <string name="auto_skip_outro_mode_hint">Choisissez uniquement IntroDB et chapitres vérifiés, ou aussi la détection automatique</string>
+    <string name="timing_auto_sync">Synchro auto</string>
+    <string name="timing_type_delay">Saisir délai…</string>
+    <string name="timing_type_title">Définir le délai des sous-titres (s)</string>
+    <string name="timing_type_hint">ex. -2.5, +10.3 ou 0</string>
+    <string name="timing_type_apply">Appliquer</string>
 </resources>

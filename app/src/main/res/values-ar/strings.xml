@@ -624,4 +624,9 @@
     <string name="auto_skip_outro_hint">الانتقال للحلقة التالية عند شارة النهاية حتى في الحلقة الأولى</string>
     <string name="auto_skip_outro_mode">مصدر تخطي النهاية</string>
     <string name="auto_skip_outro_mode_hint">اختر IntroDB والفصول الموثقة فقط، أو أضف الكشف التلقائي</string>
+    <string name="timing_auto_sync">مزامنة تلقائية</string>
+    <string name="timing_type_delay">كتابة التأخير…</string>
+    <string name="timing_type_title">تعيين تأخير الترجمة (ث)</string>
+    <string name="timing_type_hint">مثال: -2.5 أو +10.3 أو 0</string>
+    <string name="timing_type_apply">تطبيق</string>
 </resources>

@@ -608,4 +608,9 @@
     <string name="auto_skip_outro_hint">पहले एपिसोड पर भी क्रेडिट शुरू होने पर अपने-आप अगले एपिसोड पर जाएं</string>
     <string name="auto_skip_outro_mode">आउट्रो ऑटो-स्किप स्रोत</string>
     <string name="auto_skip_outro_mode_hint">केवल सत्यापित IntroDB और अध्याय चुनें, या स्वचालित पहचान भी उपयोग करें</string>
+    <string name="timing_auto_sync">ऑटो-सिंक</string>
+    <string name="timing_type_delay">देरी लिखें…</string>
+    <string name="timing_type_title">सबटाइटल देरी सेट करें (सेकंड)</string>
+    <string name="timing_type_hint">जैसे -2.5, +10.3 या 0</string>
+    <string name="timing_type_apply">लागू करें</string>
 </resources>

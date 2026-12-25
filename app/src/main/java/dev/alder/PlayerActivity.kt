@@ -427,7 +427,7 @@ class PlayerActivity : Screen() {
             if (liveAutoSyncer.hasExternalSub && ::player.isInitialized) {
                 val pos = player.currentPosition.coerceAtLeast(0L)
                 lastKnownPosMs = pos
-                val lines = liveAutoSyncer.activeLinesAt(pos, subDelay)
+                val lines = liveAutoSyncer.activeLinesAt(pos)
                 if (lines != lastExternalSubLines) {
                     lastExternalSubLines = lines
                     externalSubView.setCues(
@@ -755,9 +755,14 @@ class PlayerActivity : Screen() {
             override fun onCues(cueGroup: androidx.media3.common.text.CueGroup) {
                 if (!liveAutoSyncer.hasExternalSub) return
                 val pos = player.currentPosition.coerceAtLeast(0L)
-                val joined = cueGroup.cues.mapNotNull { it.text?.toString()?.trim() }
-                    .filter { it.isNotEmpty() }
-                    .joinToString("\n")
+                val joined = cueGroup.cues.mapNotNull { cue ->
+                    val txt = cue.text?.toString()?.trim()
+                    if (!txt.isNullOrEmpty()) {
+                        txt
+                    } else {
+                        cue.bitmap?.let { bmp -> "#bmp:${bmp.width}x${bmp.height}:${cue.line}:${cue.position}" }
+                    }
+                }.joinToString("\n")
                 if (joined.isNotEmpty()) {
                     if (activeEmbCueStartMs >= 0L && joined != activeEmbCueText) {
                         liveAutoSyncer.onEmbeddedCue(activeEmbCueStartMs, pos)
@@ -2894,21 +2899,60 @@ class PlayerActivity : Screen() {
         var quickTimingValue: TextView? = null
         val timingResetPills = mutableListOf<TextView>()
 
+        fun effectiveDelay(): Long = if (liveAutoSyncer.hasExternalSub) liveAutoSyncer.totalDelayMs else subDelay
+
         fun updateAllTimingHeaders() {
-            val label = timing(subDelay)
-            syncTimingHeader?.text = getString(R.string.subtitle_timing_heading, label).uppercase()
+            val eff = effectiveDelay()
+            val label = timing(eff)
+            val statusSuffix = if (liveAutoSyncer.hasExternalSub && liveAutoSyncer.statusText.isNotBlank()) " · ${liveAutoSyncer.statusText}" else ""
+            syncTimingHeader?.text = (getString(R.string.subtitle_timing_heading, label) + statusSuffix).uppercase()
             quickTimingValue?.text = label
-            timingResetPills.forEach { it.setTextColor(if (subDelay != 0L) TUNGSTEN else TEXT_3) }
+            timingResetPills.forEach { it.setTextColor(if (eff != 0L) TUNGSTEN else TEXT_3) }
         }
 
         fun adjustTiming(delta: Long) {
-            setSubtitleDelay((subDelay + delta).coerceIn(-10_000L, 10_000L))
+            setSubtitleDelay((effectiveDelay() + delta).coerceIn(-360_000L, 360_000L))
             updateAllTimingHeaders()
         }
 
         fun resetTiming() {
-            setSubtitleDelay(0L)
+            subDelay = 0L
+            if (liveAutoSyncer.hasExternalSub) {
+                liveAutoSyncer.resetToZero()
+                speechVadProcessor.enabled = false
+                val pos = player.currentPosition.coerceAtLeast(0L)
+                val lines = liveAutoSyncer.activeLinesAt(pos)
+                lastExternalSubLines = lines
+                externalSubView.setCues(lines.map { androidx.media3.common.text.Cue.Builder().setText(it).build() })
+            }
+            textRenderer?.offsetUs = 0L
             updateAllTimingHeaders()
+        }
+
+        fun promptManualDelay() {
+            val cur = effectiveDelay()
+            val input = android.widget.EditText(this@PlayerActivity).apply {
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER or
+                    android.text.InputType.TYPE_NUMBER_FLAG_SIGNED or
+                    android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                hint = getString(R.string.timing_type_hint)
+                setText(if (cur == 0L) "0" else "%.2f".format(java.util.Locale.US, cur / 1000.0))
+                setSelection(text.length)
+                setTextColor(TEXT)
+                setHintTextColor(TEXT_3)
+            }
+            android.app.AlertDialog.Builder(this@PlayerActivity)
+                .setTitle(R.string.timing_type_title)
+                .setView(input)
+                .setPositiveButton(R.string.timing_type_apply) { _, _ ->
+                    val parsed = input.text.toString().trim().replace(',', '.').toDoubleOrNull()
+                    if (parsed != null) {
+                        setSubtitleDelay((parsed * 1000.0).toLong().coerceIn(-360_000L, 360_000L))
+                        updateAllTimingHeaders()
+                    }
+                }
+                .setNegativeButton(R.string.action_cancel, null)
+                .show()
         }
 
         var currentBg = Settings.subtitleBackground(this)
@@ -3515,7 +3559,24 @@ class PlayerActivity : Screen() {
         syncPanel.addView(laterRow, LinearLayout.LayoutParams(-1, dp(32)).apply { bottomMargin = dp(8) })
 
         val resetPill = timingPill(getString(R.string.timing_reset), isReset = true) { resetTiming() }
-        syncPanel.addView(resetPill, LinearLayout.LayoutParams(-1, dp(32)).apply { bottomMargin = dp(14) })
+        syncPanel.addView(resetPill, LinearLayout.LayoutParams(-1, dp(32)).apply { bottomMargin = dp(8) })
+
+        val extraSyncRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val autoBtn = timingPill(getString(R.string.timing_auto_sync)) {
+                subDelay = 0L
+                if (liveAutoSyncer.hasExternalSub) {
+                    liveAutoSyncer.forceResync()
+                    configureAutoSyncAnchor(player.currentTracks)
+                }
+                updateAllTimingHeaders()
+            }
+            val typeBtn = timingPill(getString(R.string.timing_type_delay)) { promptManualDelay() }
+            addView(autoBtn, LinearLayout.LayoutParams(0, dp(32), 1f).apply { marginEnd = dp(6) })
+            addView(typeBtn, LinearLayout.LayoutParams(0, dp(32), 1f))
+        }
+        syncPanel.addView(extraSyncRow, LinearLayout.LayoutParams(-1, dp(32)).apply { bottomMargin = dp(14) })
 
         syncPanel.addView(divider().apply {
             layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply { setMargins(0, dp(4), 0, dp(10)) }
@@ -3659,11 +3720,13 @@ class PlayerActivity : Screen() {
     /** Sets subtitle delay in milliseconds live on the renderer without reloading playback. */
     private fun setSubtitleDelay(newDelay: Long) {
         val oldDelay = subDelay
-        subDelay = newDelay
+        val clamped = newDelay.coerceIn(-360_000L, 360_000L)
+        subDelay = clamped
         if (liveAutoSyncer.hasExternalSub) {
-            liveAutoSyncer.onManualDelayAdjusted()
+            liveAutoSyncer.setManualDelay(clamped)
+            speechVadProcessor.enabled = false
             val pos = player.currentPosition.coerceAtLeast(0L)
-            val lines = liveAutoSyncer.activeLinesAt(pos, subDelay)
+            val lines = liveAutoSyncer.activeLinesAt(pos)
             lastExternalSubLines = lines
             externalSubView.setCues(lines.map { androidx.media3.common.text.Cue.Builder().setText(it).build() })
             return
@@ -3726,17 +3789,17 @@ class PlayerActivity : Screen() {
             val lang = (fmt.language ?: "").lowercase(Locale.US)
             val mime = (fmt.sampleMimeType ?: "").lowercase(Locale.US)
             var score = 0
-            if (mime.contains("pgs") || mime.contains("vobsub") || mime.contains("dvb")) score -= 500
             if ((fmt.selectionFlags and C.SELECTION_FLAG_FORCED) != 0 || "forced" in label || "signs" in label) score -= 200
             if ("sdh" in label || "hearing" in label) score -= 30
             if ("full" in label) score += 30
             if (lang == "en" || lang == "eng") score += 50
+            if (mime.contains("pgs") || mime.contains("vobsub") || mime.contains("dvb")) score -= 120
             score
         }
-        val bestMime = bestGroup?.getTrackFormat(0)?.sampleMimeType?.lowercase(Locale.US) ?: ""
-        val usable = bestGroup != null && !bestMime.contains("pgs") && !bestMime.contains("vobsub") && !bestMime.contains("dvb")
-        if (usable && bestGroup != null) {
-            speechVadProcessor.enabled = false
+        if (bestGroup != null) {
+            val bestMime = bestGroup.getTrackFormat(0).sampleMimeType?.lowercase(Locale.US) ?: ""
+            val isBitmap = bestMime.contains("pgs") || bestMime.contains("vobsub") || bestMime.contains("dvb")
+            speechVadProcessor.enabled = isBitmap
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                 .setOverrideForType(TrackSelectionOverride(bestGroup.mediaTrackGroup, 0))

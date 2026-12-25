@@ -610,4 +610,9 @@
     <string name="auto_skip_outro_hint">Automatically advance to the next episode on credits even on the first episode</string>
     <string name="auto_skip_outro_mode">Auto-skip outro source</string>
     <string name="auto_skip_outro_mode_hint">Choose verified IntroDB and chapters only, or also use automatic end-credits detection</string>
+    <string name="timing_auto_sync">Auto-Sync</string>
+    <string name="timing_type_delay">Type delay…</string>
+    <string name="timing_type_title">Set Subtitle Delay (seconds)</string>
+    <string name="timing_type_hint">e.g. -2.5, +10.3, or 0</string>
+    <string name="timing_type_apply">Apply</string>
 </resources>

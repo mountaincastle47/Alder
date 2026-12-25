@@ -612,4 +612,9 @@
     <string name="auto_skip_outro_hint">Pasa automáticamente al siguiente episodio en los créditos incluso en el primer episodio</string>
     <string name="auto_skip_outro_mode">Origen de omisión de créditos</string>
     <string name="auto_skip_outro_mode_hint">Elige solo créditos verificados de IntroDB y capítulos, o también detección automática</string>
+    <string name="timing_auto_sync">Auto-sincronizar</string>
+    <string name="timing_type_delay">Escribir retraso…</string>
+    <string name="timing_type_title">Ajustar retraso de subtítulos (s)</string>
+    <string name="timing_type_hint">ej. -2.5, +10.3 o 0</string>
+    <string name="timing_type_apply">Aplicar</string>
 </resources>

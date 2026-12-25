@@ -608,4 +608,9 @@
     <string name="auto_skip_outro_hint">Bei Abspann automatisch zur nächsten Folge wechseln, auch bei der ersten Folge</string>
     <string name="auto_skip_outro_mode">Abspann-Skip-Quelle</string>
     <string name="auto_skip_outro_mode_hint">Nur verifizierte IntroDB- und Kapiteldaten oder auch automatische Erkennung verwenden</string>
+    <string name="timing_auto_sync">Auto-Sync</string>
+    <string name="timing_type_delay">Verzögerung…</string>
+    <string name="timing_type_title">Untertitelverzögerung (s)</string>
+    <string name="timing_type_hint">z.B. -2.5, +10.3 oder 0</string>
+    <string name="timing_type_apply">Anwenden</string>
 </resources>
