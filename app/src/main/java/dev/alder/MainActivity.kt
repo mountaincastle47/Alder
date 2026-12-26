@@ -636,7 +636,13 @@ class MainActivity : Screen() {
         Stremio.savedLibrary(profile.authKey).orEmpty()
             .filter { !it.optBoolean("removed") && !isLiveType(it.optString("type")) }
             .sortedByDescending { it.optString("_ctime") }.take(LIST_COLUMNS * 3)
-            .forEach { it.text("poster")?.let { url -> Images.prefetch(url, (libraryPosterWidth() * CARD_GROW).toInt()) } }
+            .forEach { it.text("poster")?.let { url ->
+                val resolved = Images.resolvePosterUrls(
+                    it.optString("_id"), it.optString("type", "movie"), url,
+                    Settings.showPosterRatings(this), Settings.rpdbKey(this),
+                ).first ?: url
+                Images.prefetch(resolved, (libraryPosterWidth() * CARD_GROW).toInt())
+            } }
         val catalogs = Stremio.savedAddons(profile.authKey).orEmpty().flatMap { it.catalogs }
         for (p in listOf(Page.SHOWS, Page.MOVIES)) {
             val shelves = catalogs.mapNotNull { c -> shelf(c)?.takeIf { it.page == p }?.let { c to it } }.sortedBy { it.second.rank }
@@ -695,10 +701,21 @@ class MainActivity : Screen() {
         // Back from Settings: the hero shows the ratings picked there (Letterboxd needs a redraw to ask for its score).
         if (mode == Mode.BROWSE) heroItem?.let(::showHero)
         // Back from Settings: badges follow the rule picked there.
+        val showPosters = Settings.showPosterRatings(this)
+        val rpdbKey = Settings.rpdbKey(this)
         rows.forEach { row -> row.cards.forEach { card ->
-            val item = (card.payload as? Item)?.takeIf { it.resume } ?: return@forEach
-            val count = newEpisodeCount(item.id, metas[item.id])
-            if (count != item.newEpisodeCount) { item.newEpisodeCount = count; card.setNewEpisodes(count) }
+            val item = card.payload as? Item ?: return@forEach
+            if (item.resume) {
+                val count = newEpisodeCount(item.id, metas[item.id])
+                if (count != item.newEpisodeCount) { item.newEpisodeCount = count; card.setNewEpisodes(count) }
+            }
+            if (!item.live && !card.wide) {
+                val (p, f) = Images.resolvePosterUrls(item.id, item.type, item.poster, showPosters, rpdbKey)
+                if (p != card.posterUrl || f != card.fallbackPosterUrl) {
+                    card.fallbackPosterUrl = f
+                    card.refresh(poster = p)
+                }
+            }
         } }
         if (Updates.due(this)) background({ Updates.latest(applicationContext) }) { r ->
             val release = r.getOrNull()?.takeIf { newerVersion(it.version, Updates.mine(this)) } ?: return@background

@@ -22,12 +22,18 @@ each entry that does not follow these rules. Then rename that heading to the ver
 
 ### New
 
+- **Universal Poster Ratings Bar (RPDB).** Shows IMDb, Metacritic, and Rotten Tomatoes ratings directly on posters with automatic fallback and an optional custom RPDB API key. **Settings → Profile → Poster Ratings Bar (RPDB)**.
 - **Disable P2P streaming.** Hide torrent sources and play only direct HTTP and Debrid streams. **Settings → Streams → Disable P2P streaming**.
 - **Subtitle vertical position.** Move subtitles from bottom to top from **Audio & subtitles → Sync & Style → Subtitle position** or **Settings → Subtitles → Subtitle position**.
 - **Auto-skip intros and +85s quick-skip.** Automatically jump past registered intros and recaps, or press **+85s** in the series player bar. **Settings → Picture & Sound → Auto-skip intros**.
 - **OLED pure black mode.** Switch screen backgrounds to true black (`#000000`). **Settings → Profile → OLED pure black**.
 - **Turn off ratings completely.** Hide IMDb and Letterboxd ratings across Home and title pages. **Settings → Profile → Ratings → Off**.
 - **Verify MDBList API keys live.** Alder now validates your MDBList key before saving it. **Settings → Profile → MDBList key**.
+
+### Fixes
+
+- **Continue Watching deduplication & removal.** Eliminated duplicate titles across addon IDs and added **Remove from Continue Watching** synced across all Alder apps.
+- **Instant poster ratings refresh & faster silent auto-sync.** Returning from **Settings** updates poster ratings immediately, HTTP errors fall back cleanly to MetaHub posters, and subtitle auto-sync runs silently and faster.
 
 ## 1.4
 
