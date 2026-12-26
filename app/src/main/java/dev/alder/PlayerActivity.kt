@@ -488,6 +488,8 @@ class PlayerActivity : Screen() {
     // "Up next": offered during credits; the current episode keeps playing until the viewer chooses the next one.
     private lateinit var upNextPanel: FrameLayout
     private var upNextDismissed = false
+    private var upNextAutoHidden = false
+    private val hideUpNextTask = Runnable { autoHideUpNext() }
     // "Still watching?": episodes before this one that ended with no key pressed (carried in the intent from one
     // episode to the next, and to another source), and the sleep choices: stop when this one ends, or pause at sleepAt.
     private lateinit var stillPanel: FrameLayout
@@ -798,7 +800,15 @@ class PlayerActivity : Screen() {
                     seekedAt = System.currentTimeMillis()
                     lastPosition = new.positionMs // a jump is not watched time
                     skipped.clear() // back into an intro: offer it again
-                    skip.tag = null // with a new 10 s window, not the old one
+                    skip.tag = null // with a new 6 s window, not the old one
+                    skipVisibleMs = 0L
+                    skipLastTickMs = 0L
+                    val outsideCredits = outroAt <= 0L || new.positionMs < outroAt
+                    if (outsideCredits && (upNextAutoHidden || upNextPanel.visibility == View.VISIBLE)) {
+                        upNextAutoHidden = false
+                        main.removeCallbacks(hideUpNextTask)
+                        upNextPanel.visibility = View.GONE
+                    }
                     liveAutoSyncer.onSeek()
                     vadAnchorPosMs = -1L
                     vadLastElapsedMs = -1L
@@ -1678,7 +1688,7 @@ class PlayerActivity : Screen() {
         // Keep the current episode full screen; offer the next one only near its actual end.
         // If credits timing (outroAt) is known, wait until outroAt before showing Up next.
         val shouldShowUpNext = if (outroAt > 0) position >= outroAt else duration - position < upNextWindow(duration)
-        if (!upNextDismissed && upNextPanel.visibility != View.VISIBLE && shouldShowUpNext) showUpNext()
+        if (!upNextDismissed && !upNextAutoHidden && upNextPanel.visibility != View.VISIBLE && shouldShowUpNext) showUpNext()
         return item
     }
 
@@ -1768,6 +1778,7 @@ class PlayerActivity : Screen() {
     }
 
     private fun showUpNext() {
+        if (upNextDismissed || upNextAutoHidden) return
         if (episodic && !plausibleEpisode(player.duration)) return
         if (stopAfter || stillPanel.visibility == View.VISIBLE) return // Sleep: After this episode
         val next = nextVideo() ?: return
@@ -1788,12 +1799,20 @@ class PlayerActivity : Screen() {
         upNextPanel.addView(content, FrameLayout.LayoutParams(dp(360), -2, Gravity.BOTTOM or Gravity.END).apply {
             rightMargin = dp(PAD); bottomMargin = dp(68)
         })
+        main.removeCallbacks(hideUpNextTask)
         upNextPanel.visibility = View.VISIBLE
         playNext.requestFocus()
+        main.postDelayed(hideUpNextTask, UP_NEXT_SHOWN)
+    }
+
+    private fun autoHideUpNext() {
+        upNextAutoHidden = true
+        upNextPanel.visibility = View.GONE
     }
 
     private fun dismissUpNext() {
         upNextDismissed = true
+        main.removeCallbacks(hideUpNextTask)
         upNextPanel.visibility = View.GONE
     }
 
@@ -2000,6 +2019,17 @@ class PlayerActivity : Screen() {
             wakeKey = event.keyCode
             return true
         }
+        // Back dismisses the visible Skip pill without leaving the player.
+        if (skip.visibility == View.VISIBLE && !shown && event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (down) {
+                (skip.tag as? IntroSegment)?.let { skipped += it }
+                skip.visibility = View.GONE
+                skipVisibleMs = 0L
+                skipLastTickMs = 0L
+                wakeKey = KeyEvent.KEYCODE_BACK
+            }
+            return true
+        }
         if (wakeKey != 0 && event.keyCode == wakeKey) {
             if (!down) wakeKey = 0
             return true
@@ -2039,6 +2069,8 @@ class PlayerActivity : Screen() {
     private var outroAt = 0L
     private var introDbOutroAt = 0L
     private var skipShownAt = 0L
+    private var skipVisibleMs = 0L
+    private var skipLastTickMs = 0L
     private val skipped = mutableSetOf<IntroSegment>() // shown once and left alone, or skipped: not offered again this time
     private val autoSkippedStarts = mutableSetOf<Long>() // prevents keyframe seekback from re-triggering auto-skip
     private val skipTask = Runnable { checkSegments() }
@@ -2136,15 +2168,35 @@ class PlayerActivity : Screen() {
             main.postDelayed(skipTask, 500)
             return
         }
-        if (now == null || shown) skip.visibility = View.GONE
-        else if (skip.tag !== now || skip.visibility != View.VISIBLE) {
-            if (skip.tag !== now) skipShownAt = System.currentTimeMillis()
+        val nowElapsed = android.os.SystemClock.elapsedRealtime()
+        if (now == null || shown) {
+            skip.visibility = View.GONE
+            skipLastTickMs = 0L
+        } else if (skip.tag !== now || skip.visibility != View.VISIBLE) {
+            if (skip.tag !== now) {
+                skipShownAt = System.currentTimeMillis()
+                skipVisibleMs = 0L
+            }
+            skipLastTickMs = nowElapsed
             skip.tag = now
             // The label names the kind ("Skip recap"); the words come from the viewer's language.
             skip.text = getString(if (now.label.contains("recap", ignoreCase = true)) R.string.skip_recap else R.string.skip_intro) + "   OK"
             skip.visibility = View.VISIBLE
+        } else if (player.isPlaying) {
+            if (skipLastTickMs > 0L && nowElapsed > skipLastTickMs) {
+                skipVisibleMs += (nowElapsed - skipLastTickMs).coerceAtMost(1_000L)
+            }
+            skipLastTickMs = nowElapsed
+        } else {
+            // Pause freezes the countdown
+            skipLastTickMs = nowElapsed
         }
-        if (now != null && skip.tag === now && System.currentTimeMillis() - skipShownAt > SKIP_SHOWN) { skipped += now; skip.visibility = View.GONE }
+        if (now != null && skip.tag === now && skipVisibleMs >= SKIP_SHOWN) {
+            skipped += now
+            skip.visibility = View.GONE
+            skipVisibleMs = 0L
+            skipLastTickMs = 0L
+        }
         if (episodic && !isTrailer && !outroAutoSkipped && !stopAfter && !upNextDismissed &&
             player.duration > 180_000L
         ) {
@@ -2168,7 +2220,7 @@ class PlayerActivity : Screen() {
             }
         }
         if (outroAt > 0 && position >= outroAt && player.duration - position < 60_000 &&
-            !upNextDismissed && upNextPanel.visibility != View.VISIBLE && player.duration > 0) showUpNext()
+            !upNextDismissed && !upNextAutoHidden && upNextPanel.visibility != View.VISIBLE && player.duration > 0) showUpNext()
         main.postDelayed(skipTask, 500)
     }
 
@@ -4041,6 +4093,7 @@ class PlayerActivity : Screen() {
         opened = null
         main.removeCallbacks(loadingTask)
         main.removeCallbacks(extSubTask)
+        main.removeCallbacks(hideUpNextTask)
         speechVadProcessor.enabled = false
         if (::status.isInitialized) player.release()
         super.onDestroy()
@@ -4052,7 +4105,8 @@ class PlayerActivity : Screen() {
         const val RESUME_SLACK = 10_000L // how far apart the saved and fresh resume points may be before it jumps
         const val SKIP = 10_000L // ms a Left/Right press on the bar moves
         const val SEEK_SETTLE = 600L // ms after the last skip before seeking
-        const val SKIP_SHOWN = 10_000L // ms the Skip intro pill stays, as in NuvioTV
+        const val SKIP_SHOWN = TimelineMarkers.SKIP_PROMPT_DURATION_MS // 6 s pause-aware auto-hide
+        const val UP_NEXT_SHOWN = TimelineMarkers.UP_NEXT_PROMPT_DURATION_MS // 8 s auto-hide (EOF autoplay preserved)
         const val HIDE = 5_000L // ms the controls stay up while playing
         const val START_WAIT = 12_000L // ms for a source to show a picture before the next is tried (4K DV from debrid took 6 s)
         const val ADDON_SUB = "addon-subtitle" // the id an addon subtitle file is attached under
