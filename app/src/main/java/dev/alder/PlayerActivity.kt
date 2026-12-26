@@ -1869,7 +1869,13 @@ class PlayerActivity : Screen() {
         val key = authKey ?: return
         val copy = snapshot ?: return
         ProgressSaves.keep(key, copy, provisionalProgress)
-        background({ syncWatchProgress(key) }) { result ->
+        background({
+            val dupes = Library.staleDuplicatesToClear(Stremio.savedLibrary(key).orEmpty(), copy)
+            if (dupes.isNotEmpty()) {
+                runCatching { Stremio.saveLibrary(key, dupes) }
+            }
+            syncWatchProgress(key)
+        }) { result ->
             result.getOrNull()?.let { failure ->
                 android.widget.Toast.makeText(this, failureMessage(R.string.progress_saved_on_tv, failure, source = "Stremio", advice = false),
                     android.widget.Toast.LENGTH_LONG).show()

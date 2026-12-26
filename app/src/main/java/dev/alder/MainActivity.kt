@@ -2608,13 +2608,16 @@ class MainActivity : Screen() {
         choose(item.name, listOf(getString(R.string.action_choose_source), getString(R.string.action_remove_from_continue))) { selected ->
             if (selected == 0) return@choose play(item, pick = true)
             val original = library.firstOrNull { it.optString("_id") == item.id } ?: return@choose
-            val updated = JSONObject(original.toString())
-            val offset = Library.hideFromContinueWatching(updated)
-            background({ Stremio.saveLibrary(profile.authKey, listOf(updated)) }) { result ->
+            val hiddenPairs = Library.hideMatchingFromContinueWatching(library, original)
+            val updatedItems = hiddenPairs.map { it.first }
+            val updatedById = updatedItems.associateBy { it.optString("_id") }
+            val offset = hiddenPairs.firstOrNull { it.first.optString("_id") == item.id }?.second
+                ?: hiddenPairs.firstOrNull()?.second ?: 0L
+            background({ Stremio.saveLibrary(profile.authKey, updatedItems) }) { result ->
                 result.fold({
                     Settings.setHidden(this, Settings.hidden(this)
                         .put(item.id, JSONObject().put("name", item.name).put("timeOffset", offset)))
-                    library = library.map { if (it.optString("_id") == item.id) updated else it }
+                    library = library.map { updatedById[it.optString("_id")] ?: it }
                     refreshLibrary?.invoke() // the row (and Google TV's) is drawn again without it
                 }) { error ->
                     forgetIfSessionGone(error)

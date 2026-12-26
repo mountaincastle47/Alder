@@ -572,6 +572,24 @@ class DetailsActivity : Screen() {
         val startOver = if (resumeAt > 0) iconButton("↺", getString(R.string.action_start_over)) {
             openSources(target?.first ?: metaId, startOver = true)
         } else null
+        val canRemoveContinue = resumeAt > 0 || (item != null && Library.nextEpisodePending(item!!))
+        val removeContinue = if (canRemoveContinue) iconButton("✕", getString(R.string.action_remove_from_continue)) {
+            val current = item ?: return@iconButton
+            background({
+                val all = Stremio.savedLibrary(key).orEmpty()
+                val updated = Library.hideMatchingFromContinueWatching(all, current).map { it.first }
+                Stremio.saveLibrary(key, updated)
+                updated.firstOrNull { it.optString("_id") == metaId } ?: updated.first()
+            }) { result ->
+                result.onSuccess { rewound ->
+                    if (!isFinishing) {
+                        itemChangedHere = true
+                        item = rewound
+                        showHero(m)
+                    }
+                }
+            }
+        } else null
         trailerButton = trailer
         startOverButton = startOver
         infoButton = iconButton("ⓘ", getString(R.string.action_more_info)) { showInfo(focusCast = false) }
@@ -583,6 +601,7 @@ class DetailsActivity : Screen() {
             addView(playButton, wrap().apply { marginEnd = dp(14) })
             trailer?.let { addView(it, LinearLayout.LayoutParams(dp(ICON_BUTTON_H), dp(ICON_BUTTON_H)).apply { marginEnd = dp(8) }) }
             startOver?.let { addView(it, LinearLayout.LayoutParams(dp(ICON_BUTTON_H), dp(ICON_BUTTON_H)).apply { marginEnd = dp(8) }) }
+            removeContinue?.let { addView(it, LinearLayout.LayoutParams(dp(ICON_BUTTON_H), dp(ICON_BUTTON_H)).apply { marginEnd = dp(8) }) }
             addView(listButton, LinearLayout.LayoutParams(dp(ICON_BUTTON_H), dp(ICON_BUTTON_H)).apply { marginEnd = dp(8) })
             addView(infoButton, LinearLayout.LayoutParams(dp(ICON_BUTTON_H), dp(ICON_BUTTON_H)))
         }
