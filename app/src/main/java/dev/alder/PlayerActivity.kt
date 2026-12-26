@@ -430,6 +430,8 @@ class PlayerActivity : Screen() {
     private val speechVadProcessor = SpeechVadAudioProcessor()
     private val liveAutoSyncer = LiveSubtitleAutoSyncer()
     @Volatile private var lastKnownPosMs = 0L
+    @Volatile private var vadAnchorPosMs = -1L
+    @Volatile private var vadLastElapsedMs = -1L
     private var activeEmbCueStartMs = -1L
     private var activeEmbCueText = ""
     private val triedAnchorIds = HashSet<String>()
@@ -521,17 +523,28 @@ class PlayerActivity : Screen() {
         speed = if (isTrailer || isLiveType(type)) 1f else Settings.titleChoice(this, metaId)?.speed?.takeIf { it in SPEEDS } ?: 1f // kept per title, like audio and subtitles
         dialogueProcessor.enabled = Settings.clearDialogue(this)
         val syncPrefs = getSharedPreferences("alder_sub_sync_cache", MODE_PRIVATE)
-        LiveSubtitleAutoSyncer.importCacheJson(syncPrefs.getString("v1", null))
+        LiveSubtitleAutoSyncer.importCacheJson(syncPrefs.getString("v2", null))
         LiveSubtitleAutoSyncer.onCacheChanged = { json ->
-            syncPrefs.edit().putString("v1", json).apply()
+            syncPrefs.edit().putString("v2", json).apply()
         }
         liveAutoSyncer.onSyncUpdated = { _, _ ->
             if (liveAutoSyncer.embeddedLocked || liveAutoSyncer.appliedOffsetOrNull() != null) {
                 speechVadProcessor.enabled = false
             }
         }
-        speechVadProcessor.onRmsWindow = { db ->
-            liveAutoSyncer.onAudioRms(lastKnownPosMs, db)
+        speechVadProcessor.onRmsWindow = { elapsedAudioMs, db ->
+            val nowPos = lastKnownPosMs
+            val anchor = vadAnchorPosMs
+            val lastEl = vadLastElapsedMs
+            val samplePos = if (anchor < 0L || elapsedAudioMs < lastEl || kotlin.math.abs((anchor + elapsedAudioMs) - (nowPos + 250L)) > 600L) {
+                val newAnchor = (nowPos + 250L) - elapsedAudioMs
+                vadAnchorPosMs = newAnchor.coerceAtLeast(0L)
+                vadAnchorPosMs + elapsedAudioMs
+            } else {
+                anchor + elapsedAudioMs
+            }
+            vadLastElapsedMs = elapsedAudioMs
+            liveAutoSyncer.onAudioRms(samplePos, db)
         }
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
@@ -787,6 +800,8 @@ class PlayerActivity : Screen() {
                     skipped.clear() // back into an intro: offer it again
                     skip.tag = null // with a new 10 s window, not the old one
                     liveAutoSyncer.onSeek()
+                    vadAnchorPosMs = -1L
+                    vadLastElapsedMs = -1L
                     activeEmbCueStartMs = -1L
                     activeEmbCueText = ""
                 }
@@ -805,18 +820,18 @@ class PlayerActivity : Screen() {
                 }.joinToString("\n")
                 if (joined.isNotEmpty()) {
                     if (activeEmbCueStartMs >= 0L && joined != activeEmbCueText) {
-                        liveAutoSyncer.onEmbeddedCue(activeEmbCueStartMs, pos)
+                        liveAutoSyncer.onEmbeddedCue(activeEmbCueStartMs, pos, isProvisional = false)
                         activeEmbCueStartMs = pos
                         activeEmbCueText = joined
-                        // Feed provisional start immediately so lock triggers 2-4s earlier!
-                        liveAutoSyncer.onEmbeddedCue(pos, pos + 2_000L)
+                        // Feed provisional start immediately (marked provisional so we never lock on guessed end)
+                        liveAutoSyncer.onEmbeddedCue(pos, pos + 2_000L, isProvisional = true)
                     } else if (activeEmbCueStartMs < 0L) {
                         activeEmbCueStartMs = pos
                         activeEmbCueText = joined
-                        liveAutoSyncer.onEmbeddedCue(pos, pos + 2_000L)
+                        liveAutoSyncer.onEmbeddedCue(pos, pos + 2_000L, isProvisional = true)
                     }
                 } else if (activeEmbCueStartMs >= 0L) {
-                    liveAutoSyncer.onEmbeddedCue(activeEmbCueStartMs, pos)
+                    liveAutoSyncer.onEmbeddedCue(activeEmbCueStartMs, pos, isProvisional = false)
                     activeEmbCueStartMs = -1L
                     activeEmbCueText = ""
                 }
@@ -3827,6 +3842,8 @@ class PlayerActivity : Screen() {
         extShownSinceAnchor = 0
         lastExtShownText = ""
         val pos = if (::player.isInitialized) player.currentPosition.coerceAtLeast(0L) else 0L
+        vadAnchorPosMs = -1L
+        vadLastElapsedMs = -1L
         val cacheKey = "${currentSource?.stream?.url ?: videoId}|${sub.url}"
         liveAutoSyncer.loadExternal(content, cacheKey = cacheKey, curPosMs = pos)
         if (!liveAutoSyncer.hasExternalSub) return
