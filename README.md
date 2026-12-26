@@ -6,11 +6,19 @@
 </p>
 
 <p align="center">
-  <a href="https://buymeacoffee.com/fdjs3tizpw"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-ffdd00?logo=buy-me-a-coffee&logoColor=000"></a>
-  <a href="https://github.com/mountaincastle47/Alder/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/mountaincastle47/Alder?label=release"></a>
-  <a href="https://github.com/mountaincastle47/Alder/releases"><img alt="Total GitHub release downloads" src="https://img.shields.io/github/downloads/mountaincastle47/Alder/total?label=Downloads"></a>
-  <img alt="Android TV 8.0+" src="https://img.shields.io/badge/Android%20TV-8.0%2B-3ddc84">
-  <a href="LICENSE"><img alt="GPL-3.0 License" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
+  <a href="https://github.com/mountaincastle47/Alder/releases/latest">
+    <img src="https://img.shields.io/github/v/release/mountaincastle47/Alder?label=Download%20APK&style=for-the-badge&color=44cc11" alt="Download Latest Release" />
+  </a>
+  <img src="https://img.shields.io/badge/Platform-Android%20TV%206.0%2B-0078d4?style=for-the-badge" alt="Android TV 6.0+" />
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0 License" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://buymeacoffee.com/fdjs3tizpw">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee" />
+  </a>
 </p>
 
 <p align="center">
