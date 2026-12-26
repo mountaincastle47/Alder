@@ -2785,10 +2785,18 @@ class MainActivity : Screen() {
             items.forEachIndexed { i, item -> rail.appendCard(makeCard(item, i)) }
         }
 
-        private fun makeCard(item: Item, index: Int) = MediaCardView(
+        private fun makeCard(item: Item, index: Int): MediaCardView {
+            val (resolvedPoster, fallbackPoster) = if (!item.live && !wide) {
+                Images.resolvePosterUrls(
+                    item.id, item.type, item.poster,
+                    Settings.showPosterRatings(this@MainActivity),
+                    Settings.rpdbKey(this@MainActivity),
+                )
+            } else item.poster to null
+            return MediaCardView(
             screen = this@MainActivity,
             titleName = item.name,
-            posterUrl = item.poster,
+            posterUrl = resolvedPoster,
             artUrl = item.art,
             widthPx = cardWidth,
             heightPx = cardHeight,
@@ -2801,6 +2809,7 @@ class MainActivity : Screen() {
             live = item.live,
             settled = item.settled,
             liftShadow = !page.hasGenreShortcuts,
+            fallbackPosterUrl = fallbackPoster,
         ).apply {
             dim(true, animate = false)
             payload = item
@@ -2808,7 +2817,15 @@ class MainActivity : Screen() {
             onRequestMeta = { fill(item) }
             item.onFill += {
                 setNewEpisodes(item.newEpisodeCount)
-                refresh(item.poster, item.art, item.settled)
+                val (p, f) = if (!item.live && !wide) {
+                    Images.resolvePosterUrls(
+                        item.id, item.type, item.poster,
+                        Settings.showPosterRatings(this@MainActivity),
+                        Settings.rpdbKey(this@MainActivity),
+                    )
+                } else item.poster to null
+                fallbackPosterUrl = f
+                refresh(p, item.art, item.settled)
             }
             setOnFocusChanged { has ->
                 if (has) {
@@ -2821,6 +2838,7 @@ class MainActivity : Screen() {
             if (grid && page == Page.LIBRARY) setOnLongClickListener { listMenu(item); true }
             else if (continueRow) setOnLongClickListener { continueMenu(item); true }
             else setOnLongClickListener { rowMenu(this@Row, item); true }
+        }
         }
 
         fun peek(show: Boolean) { if (!grid) heading.visibility = if (show) View.VISIBLE else View.INVISIBLE } // a grid row has no name

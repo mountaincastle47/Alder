@@ -128,6 +128,11 @@ object Settings {
     fun setSubtitlePosition(c: Context, pct: Int) = prefs(c).edit().putInt("subPos", pct.coerceIn(0, 80)).apply()
     /** "imdb", "letterboxd", "both" or "off"; Letterboxd needs [mdblistKey] and covers films only. */
     fun ratings(c: Context) = prefs(c).getString("ratings", "imdb").orEmpty().ifEmpty { "imdb" }
+    fun posterRatings(c: Context) = prefs(c).getBoolean("posterRatings", true)
+    fun setPosterRatings(c: Context, on: Boolean) = prefs(c).edit().putBoolean("posterRatings", on).apply()
+    fun rpdbKey(c: Context) = prefs(c).getString("rpdbKey", "").orEmpty()
+    fun setRpdbKey(c: Context, key: String) = prefs(c).edit().putString("rpdbKey", key.trim()).apply()
+    fun showPosterRatings(c: Context) = ratings(c) != "off" && posterRatings(c)
     /** Series badge rule for [Library.newEpisodeCount]: "aired", "season" or "off". */
     fun episodeBadges(c: Context) = prefs(c).getString("episodeBadges", "aired").orEmpty().ifEmpty { "aired" }
     fun mdblistKey(c: Context) = prefs(c).getString("mdblistKey", "").orEmpty()
@@ -706,6 +711,8 @@ class SettingsActivity : Screen() {
                 choiceRow(Choice("oledMode", getString(R.string.oled_mode), getString(R.string.oled_mode_hint), onOff()))
                 choiceRow(Choice("ratings", getString(R.string.ratings_source), getString(R.string.ratings_source_hint),
                     listOf("imdb" to "IMDb", "letterboxd" to LETTERBOXD, "both" to getString(R.string.ratings_both), "off" to off)))
+                choiceRow(Choice("posterRatings", "Poster Ratings Bar (RPDB)",
+                    "Show IMDb, Metacritic, and Rotten Tomatoes badges on every poster", onOff()))
                 choiceRow(Choice("episodeBadges", getString(R.string.episode_badges), getString(R.string.episode_badges_hint),
                     listOf("aired" to getString(R.string.episode_badges_aired), "season" to getString(R.string.episode_badges_season), "off" to off)))
                 lateinit var keyValue: TextView

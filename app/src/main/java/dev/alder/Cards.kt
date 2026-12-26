@@ -40,8 +40,14 @@ internal fun needsCardMeta(
     artUrl: String?,
 ): Boolean = (posterUrl == null && artUrl == null) || (!live && wide && artUrl == null)
 
-internal fun cardNeedsTitle(live: Boolean, wide: Boolean, loadedUrl: String?, posterUrl: String?): Boolean =
-    loadedUrl == null || (!live && (wide || loadedUrl != posterUrl))
+internal fun cardNeedsTitle(
+    live: Boolean,
+    wide: Boolean,
+    loadedUrl: String?,
+    posterUrl: String?,
+    fallbackPosterUrl: String? = null,
+): Boolean =
+    loadedUrl == null || (!live && (wide || (loadedUrl != posterUrl && loadedUrl != fallbackPosterUrl)))
 
 internal fun isLogoImage(
     hasAlpha: Boolean,
@@ -97,6 +103,7 @@ internal class MediaCardView(
     val fadeIn: Boolean = true,
     val retryOnFailure: Boolean = false,
     val liftShadow: Boolean = true,
+    var fallbackPosterUrl: String? = null,
 ) : FrameLayout(screen) {
 
     var payload: Any? = null
@@ -271,7 +278,7 @@ internal class MediaCardView(
             face.alpha = 1f
         }
         var now = true // from memory: no fade, it's simply there
-        val fallbackArt = artUrl?.takeIf { it != url && !wide }
+        val fallbackArt = fallbackPosterUrl?.takeIf { it != url && !wide } ?: artUrl?.takeIf { it != url && !wide }
         Images.load(url, image, imageWidth, orElse = fallbackArt, failed = {
             if (retryOnFailure) {
                 android.util.Log.w("Alder", "search poster failed: ${android.net.Uri.parse(url).host ?: "none"}" +
@@ -286,7 +293,7 @@ internal class MediaCardView(
             }
         }) {
             if (live) fitLogo()
-            val showTitle = cardNeedsTitle(live, wide, image.tag as? String, posterUrl)
+            val showTitle = cardNeedsTitle(live, wide, image.tag as? String, posterUrl, fallbackPosterUrl)
             if (showTitle) titleShade.visibility = View.VISIBLE
             else if (titleShadeMade.isInitialized()) titleShade.visibility = View.GONE
             if (showTitle || nameMade.isInitialized()) nameView.visibility = if (showTitle) View.VISIBLE else View.INVISIBLE

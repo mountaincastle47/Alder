@@ -876,7 +876,11 @@ class SearchActivity : Screen() {
     }
 
     private fun card(meta: Meta, caption: TextView, rail: HorizontalCardRail, index: Int, firstInRow: Boolean, posters: MutableList<() -> Unit>): MediaCardView {
-        val card = MediaCardView(this, meta.name, meta.poster, meta.background, fadeIn = false, retryOnFailure = true).apply {
+        val (cardPoster, cardFallback) = Images.resolvePosterUrls(
+            meta.id, meta.type, meta.poster,
+            Settings.showPosterRatings(this), Settings.rpdbKey(this),
+        )
+        val card = MediaCardView(this, meta.name, cardPoster, meta.background, fadeIn = false, retryOnFailure = true, fallbackPosterUrl = cardFallback).apply {
             tag = "${meta.type}:${meta.id}"
             dim(true, animate = false)
             setOnFocusChanged { has ->

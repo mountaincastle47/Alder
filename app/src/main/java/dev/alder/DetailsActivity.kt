@@ -1327,7 +1327,11 @@ class DetailsActivity : Screen() {
         )
         var firstCard: View? = null
         titles.forEachIndexed { index, title ->
-            val card = MediaCardView(this, title.name, title.poster, title.background, fadeIn = false).apply {
+            val (cardPoster, cardFallback) = Images.resolvePosterUrls(
+            title.id, title.type, title.poster,
+            Settings.showPosterRatings(this), Settings.rpdbKey(this),
+        )
+        val card = MediaCardView(this, title.name, cardPoster, title.background, fadeIn = false, fallbackPosterUrl = cardFallback).apply {
                 dim(true, animate = false)
                 setOnFocusChanged { has ->
                     dim(!has)
