@@ -42,6 +42,8 @@ object Settings {
         return p.getString("hdrPref", "").orEmpty()
     }
     fun hdr(c: Context) = hdrPref(c) != "off"
+    /** "": no preference, "prefer": sources with surround sound first. */
+    fun surroundPref(c: Context) = prefs(c).getString("surroundPref", "").orEmpty()
     /** "": no preference, "remux", "encode" (smaller BluRay and web encodes) or "web". */
     fun release(c: Context) = prefs(c).getString(profileKey(c, "release"), "").orEmpty()
     /** "": no preference, "original": dubs last, "mine": the audio language first. */
@@ -364,6 +366,8 @@ class SettingsActivity : Screen() {
                 "quality_smallest" to getString(R.string.sort_quality_smallest),
                 "addon_order" to getString(R.string.sort_addon_order),
             )),
+        Choice("surroundPref", getString(R.string.surround_sound), getString(R.string.surround_sound_hint),
+            listOf("" to off, "prefer" to getString(R.string.surround_prefer))),
     ) }
     private val pictureAndSound by lazy { listOf(
         Choice("displayHeight", getString(R.string.display_resolution), getString(R.string.display_resolution_hint),

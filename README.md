@@ -93,10 +93,10 @@ On Android 7 or newer, sources marked **P2P** play torrents from your add-ons. A
 
 1. On your phone or computer, sign in to [Stremio](https://web.stremio.com) and install your add-ons.
 1. Download `Alder-TV-v<version>.apk` from the [latest release](https://github.com/mountaincastle47/Alder/releases/latest).
-1. Install it on your TV. Easiest: install the free **Downloader** app by AFTVnews from the Google Play Store on your TV, open it, enter code **9638679** and press Go, then Install. Or use a USB drive and a file manager, or `adb install Alder.apk`.
+1. Install it on your TV using a USB drive and a file manager, **Downloader** (pointing at the release APK URL), or `adb install Alder-TV-v<version>.apk`. (Package ID is `dev.alder.plus`, so it installs cleanly side-by-side with upstream `aradhyas8/Alder` (`dev.alder`) and `Alder-Mobile` (`dev.alder.mobile`).)
 1. Open **Alder**, name your profile and sign in to Stremio with the code on screen. Your add-ons, library and Continue Watching come with it.
 
-After that, Alder offers new versions itself: press Install when it asks, or use Settings › About › Updates. Android may ask you to allow Alder to install apps the first time. (Version 1.0 needs one manual update with the code above.)
+After that, Alder offers new versions itself: press Install when it asks, or use Settings › About › Updates. Android may ask you to allow Alder to install apps the first time.
 
 ## Privacy
 

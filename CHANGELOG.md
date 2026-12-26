@@ -16,7 +16,20 @@ Write each entry the way you would advertise it to a viewer on the sofa:
 Put changes that are not released under `## Unreleased`. Before each release, read all of `## Unreleased` again and rewrite
 each entry that does not follow these rules. Then rename that heading to the version number.
 
-## Unreleased
+## 1.6.0
+
+### New
+
+- **Side-by-side package ID (`dev.alder.plus`).** Installs cleanly alongside upstream `aradhyas8/Alder` (`dev.alder`) and `Alder-Mobile` (`dev.alder.mobile`).
+- **Better sound on surround systems.** Put releases with 5.1, 7.1 or Atmos audio first, even when another source is sharper. **Settings → Streams → Surround sound → Prefer 5.1 and up**.
+
+### Easier to use
+
+- **Find titles in any language.** Filter **Discover** by language, next to **Genre**, **Decade**, **Service** and **Sort**.
+
+### Fixes
+
+- **Synced all upstream `aradhyas8/Alder` fixes.** Includes keeping loaded add-on subtitles on later fetch failures, giving slow search add-ons more time, opening TMDB-keyed titles reliably, refreshing Google TV Watch Next on Home/background, portrait Watch Next posters, clean next-episode rows, Search Enter handling, and the DASH playback crash fix.
 
 ## 1.5
 
