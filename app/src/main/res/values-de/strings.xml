@@ -250,9 +250,9 @@
     <string name="frame_rate_hint">Der Fernseher übernimmt die Bildrate des Films, damit Schwenks nicht ruckeln.</string>
     <string name="audio_output">Audioausgabe</string>
     <string name="audio_output_hint">Auto sendet unterstützte Formate an dein Audiogerät. PCM decodiert den Ton in Alder.</string>
-    <string name="ui_size">Text- und Postergröße</string>
-    <string name="ui_size_hint">Macht Text, Poster und Tasten auf allen Bildschirmen größer, für einen Fernseher weit weg von deinem Platz.</string>
-    <string name="ui_size_normal">Normal</string>
+    <string name="ui_size">UI-Skalierung</string>
+    <string name="ui_size_hint">Größe von Text, Apps und anderen Elementen ändern.</string>
+    <string name="ui_size_normal">100% (Empfohlen)</string>
     <string name="video_player">Videoplayer</string>
     <string name="video_player_hint">Wähle die App, die deine Videos abspielt. Mit einer anderen App wählt Alder weiterhin die Quelle und speichert, wo du aufhörst.</string>
     <string name="video_player_alder">Alder</string>

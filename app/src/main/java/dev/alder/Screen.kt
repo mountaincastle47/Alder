@@ -125,7 +125,7 @@ abstract class Screen : Activity() {
             if (lang.isNotEmpty()) { config.setLocale(locale); changed = true }
         }
         builtScale = Settings.uiScale(newBase)
-        if (builtScale != 1f) { config.densityDpi = (config.densityDpi * builtScale).toInt(); changed = true }
+        if (builtScale != 1f) { config.densityDpi = (config.densityDpi * builtScale).toInt().coerceAtLeast(120); changed = true }
         super.attachBaseContext(if (changed) newBase.createConfigurationContext(config) else newBase)
     }
 

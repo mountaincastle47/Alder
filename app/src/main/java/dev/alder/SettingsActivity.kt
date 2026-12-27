@@ -189,8 +189,12 @@ object Settings {
     fun addonText(c: Context) = prefs(c).getBoolean("addonText", false)
     fun matchFrameRate(c: Context) = prefs(c).getBoolean("matchFrameRate", true)
     fun decodeAudio(c: Context) = prefs(c).getBoolean("decodeAudio", false)
-    /** Settings › Text and poster size, for this TV: 1 is the House Lights size, more makes every screen bigger. */
-    fun uiScale(c: Context) = prefs(c).getInt("uiScale", 100).coerceIn(100, 115) / 100f
+    val UI_SCALE_STEPS = listOf(75, 85, 100, 125, 150, 175, 200, 225)
+    fun normalizeUiScale(pct: Int): Int = pct.coerceIn(75, 225)
+    fun uiScalePercent(c: Context): Int = normalizeUiScale(prefs(c).getInt("uiScale", 100))
+    fun setUiScalePercent(c: Context, pct: Int) = prefs(c).edit().putInt("uiScale", normalizeUiScale(pct)).apply()
+    /** Settings › UI Scale, for this TV: 1.0 (100%) is the default House Lights size. */
+    fun uiScale(c: Context) = uiScalePercent(c) / 100f
     /** Settings › Video player: null plays in Alder, else the package of the video app each source goes to. */
     fun externalPlayer(c: Context) = prefs(c).getString("videoPlayer", "").orEmpty().ifEmpty { null }
     fun clearDialogue(c: Context) = prefs(c).getBoolean("clearDialogue", false)
@@ -379,9 +383,6 @@ class SettingsActivity : Screen() {
     private val pictureAndSound by lazy { listOf(
         Choice("displayHeight", getString(R.string.display_resolution), getString(R.string.display_resolution_hint),
             listOf(0 to getString(R.string.streams_auto), 1080 to "1080p", 2160 to "4K")),
-        Choice("uiScale", getString(R.string.ui_size), getString(R.string.ui_size_hint),
-            // ponytail: two steps; 130% pushed Home's title logo into the top bar on a 1080p TV.
-            listOf(100 to getString(R.string.ui_size_normal), 115 to getString(R.string.size_large))),
         Choice("hdrPref", getString(R.string.hdr_choice), getString(R.string.hdr_choice_hint),
             listOf("" to on, "dv" to getString(R.string.hdr_dv_first), "hdr10" to getString(R.string.hdr_hdr10_first), "off" to off)),
         Choice("matchFrameRate", getString(R.string.frame_rate), getString(R.string.frame_rate_hint), onOff()),
@@ -458,6 +459,15 @@ class SettingsActivity : Screen() {
         Settings.subPref(this) // migrate the old subtitles switch before any row reads it
         val width = resources.displayMetrics.widthPixels / resources.displayMetrics.density
         val height = resources.displayMetrics.heightPixels / resources.displayMetrics.density
+        val padX = minOf(48f, width * 0.045f)
+        val headerTop = minOf(24f, height * 0.04f)
+        val headerH = minOf(40f, height * 0.12f)
+        val bodyTop = headerTop + headerH + minOf(20f, height * 0.04f)
+        val groupW = minOf(200f, width * 0.30f)
+        val gapX = minOf(28f, width * 0.03f)
+        val detailLeft = padX + groupW + gapX
+        val detailW = maxOf(150f, width - detailLeft - padX)
+        val bodyH = maxOf(120f, height - bodyTop - minOf(20f, height * 0.03f))
         val root = FrameLayout(this).apply { setBackgroundColor(BASE); clipChildren = false; clipToPadding = false }
 
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -477,28 +487,32 @@ class SettingsActivity : Screen() {
             setTextColor(TEXT_2)
             typeface = text("", SMALL).typeface
         })
-        root.addView(header, FrameLayout.LayoutParams(-1, dp(40), Gravity.TOP).apply {
-            leftMargin = dp(48); rightMargin = dp(48); topMargin = dp(24)
+        root.addView(header, FrameLayout.LayoutParams(-1, dp(headerH.toInt()), Gravity.TOP).apply {
+            leftMargin = dp(padX.toInt()); rightMargin = dp(padX.toInt()); topMargin = dp(headerTop.toInt())
         })
 
         groups = column(Gravity.START).apply {
             setPadding(dp(7), dp(9), dp(7), dp(9))
-            background = glassOver(this, 14)
         }
         Group.entries.forEach { group ->
             if (group == Group.STORAGE) groups.addView(View(this).apply { setBackgroundColor(GLASS_EDGE) },
                 LinearLayout.LayoutParams(-1, dp(1)).apply { setMargins(dp(6), dp(8), dp(6), dp(8)) })
             addGroup(group)
         }
-        root.addView(groups, FrameLayout.LayoutParams(dp(200), dp((height - 115).toInt()), Gravity.TOP or Gravity.START).apply {
-            leftMargin = dp(48); topMargin = dp(88)
+        val groupsScroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            background = glassOver(this, 14)
+            addView(groups, FrameLayout.LayoutParams(-1, -2))
+        }
+        root.addView(groupsScroll, FrameLayout.LayoutParams(dp(groupW.toInt()), dp(bodyH.toInt()), Gravity.TOP or Gravity.START).apply {
+            leftMargin = dp(padX.toInt()); topMargin = dp(bodyTop.toInt())
         })
 
         detailTitle = text("", BODY, bold = true).apply { setPadding(dp(12), 0, 0, 0) }
         detailRows = column(Gravity.START)
         // A long group (Profile) scrolls in its own space: drawn past it, rows ran over the group's title and pushed the
         // help off the screen. The padding keeps room for the focused row's glow inside that space.
-        val rowsMax = dp((height - 210).toInt())
+        val rowsMax = dp(maxOf(80f, bodyH - minOf(76f, bodyH * 0.28f)).toInt())
         rowsScroll = object : ScrollView(this) {
             override fun onMeasure(widthSpec: Int, heightSpec: Int) =
                 super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(rowsMax, MeasureSpec.AT_MOST))
@@ -519,8 +533,8 @@ class SettingsActivity : Screen() {
             addView(rowsScroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); marginStart = -dp(12); marginEnd = -dp(12) })
             addView(hint, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         }
-        root.addView(detail, FrameLayout.LayoutParams(dp((width - 328).toInt()), dp((height - 110).toInt()), Gravity.TOP or Gravity.START).apply {
-            leftMargin = dp(280); topMargin = dp(88)
+        root.addView(detail, FrameLayout.LayoutParams(dp(detailW.toInt()), dp(bodyH.toInt()), Gravity.TOP or Gravity.START).apply {
+            leftMargin = dp(detailLeft.toInt()); topMargin = dp(bodyTop.toInt())
         })
         window.setBackgroundDrawable(null)
         setContentView(root)
@@ -660,6 +674,21 @@ class SettingsActivity : Screen() {
                 }
             }
             Group.PICTURE -> {
+                val curScale = Settings.uiScalePercent(this)
+                fun uiScaleLabel(pct: Int) = if (pct == 100) getString(R.string.ui_size_normal) else "$pct%"
+                actionRow(getString(R.string.ui_size), uiScaleLabel(curScale), getString(R.string.ui_size_hint)) {
+                    val steps = Settings.UI_SCALE_STEPS
+                    val labels = steps.map(::uiScaleLabel)
+                    val checked = steps.indexOf(curScale).coerceAtLeast(0)
+                    choose(getString(R.string.ui_size), labels, getString(R.string.ui_size_hint), checked = checked) { i ->
+                        val picked = steps[i]
+                        if (picked != curScale) {
+                            Settings.setUiScalePercent(this, picked)
+                            reopenGroup = selectedGroup
+                            main.post { recreate() }
+                        }
+                    }
+                }
                 pictureAndSound.forEach(::choiceRow)
                 languageRow("audioLang", getString(R.string.audio_language), getString(R.string.audio_language_hint))
                 languageRow("audioFallback", getString(R.string.audio_fallback), getString(R.string.audio_fallback_hint), R.string.state_off)

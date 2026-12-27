@@ -531,10 +531,12 @@ class MainActivity : Screen() {
                 topMargin = dp(HEADER_H + 54); rightMargin = dp(PAD)
             })
             // Sits on the row band, so a larger font size grows it upwards into the art, never down into the rows.
-            addView(browseInfo(), FrameLayout.LayoutParams(dp(HERO_W + 2 * FOCUS_ROOM), -2, Gravity.BOTTOM).apply {
-                heroBottom = screenH - rowTop + dp(HERO_GAP)
+            val heroWidth = minOf(dp(HERO_W + 2 * FOCUS_ROOM), maxOf(dp(180), artW - dp(PAD)))
+            val heroLeft = minOf(dp(PAD - FOCUS_ROOM), maxOf(0, artW - heroWidth))
+            addView(browseInfo(), FrameLayout.LayoutParams(heroWidth, -2, Gravity.BOTTOM).apply {
+                heroBottom = (screenH - rowTop + dp(HERO_GAP)).coerceAtLeast(0).coerceAtMost(maxOf(0, screenH - dp(HEADER_H + 80)))
                 // Room inside the block for the focused Resume to grow into (it was cut flat on the left).
-                leftMargin = dp(PAD - FOCUS_ROOM); bottomMargin = heroBottom
+                leftMargin = heroLeft; bottomMargin = heroBottom
             })
             addView(stage(), FrameLayout.LayoutParams(-1, -1))
             genreStrip = HorizontalScrollView(context).apply {

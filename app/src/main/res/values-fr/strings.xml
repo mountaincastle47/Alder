@@ -251,9 +251,9 @@
     <string name="frame_rate_hint">Le téléviseur adopte la fréquence du film pour que les panoramiques ne saccadent pas.</string>
     <string name="audio_output">Sortie audio</string>
     <string name="audio_output_hint">Auto envoie les formats compatibles à votre appareil audio. PCM décode le son dans Alder.</string>
-    <string name="ui_size">Taille du texte et des affiches</string>
-    <string name="ui_size_hint">Agrandit le texte, les affiches et les boutons sur tous les écrans, pour un téléviseur loin de votre place.</string>
-    <string name="ui_size_normal">Normale</string>
+    <string name="ui_size">Échelle de l’interface</string>
+    <string name="ui_size_hint">Modifier la taille du texte, des applications et d’autres éléments.</string>
+    <string name="ui_size_normal">100% (Recommandé)</string>
     <string name="video_player">Lecteur vidéo</string>
     <string name="video_player_hint">Choisissez l’app qui lit vos vidéos. Avec une autre app, Alder choisit toujours la source et enregistre l’endroit où vous vous arrêtez.</string>
     <string name="video_player_alder">Alder</string>

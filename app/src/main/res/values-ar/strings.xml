@@ -255,9 +255,9 @@
     <string name="frame_rate_hint">يضبط التلفزيون معدل الإطارات ليتوافق مع الفيلم ويمنع التقطّع عند حركة الكاميرا.</string>
     <string name="audio_output">إخراج الصوت</string>
     <string name="audio_output_hint">يرسل الوضع التلقائي الصيغ المدعومة إلى جهاز الصوت. عند اختيار PCM، يفكّ Alder ترميز الصوت.</string>
-    <string name="ui_size">حجم النص والملصقات</string>
-    <string name="ui_size_hint">يكبّر النص والملصقات والأزرار في كل شاشة لتسهيل رؤيتها من بعيد.</string>
-    <string name="ui_size_normal">عادي</string>
+    <string name="ui_size">مقياس الواجهة</string>
+    <string name="ui_size_hint">تغيير حجم النص والتطبيقات والعناصر الأخرى.</string>
+    <string name="ui_size_normal">100% (موصى به)</string>
     <string name="video_player">مشغّل الفيديو</string>
     <string name="video_player_hint">اختر التطبيق الذي يشغّل الفيديو. حتى مع تطبيق آخر، يختار Alder المصدر ويحفظ موضع التوقّف.</string>
     <string name="video_player_alder">Alder</string>
