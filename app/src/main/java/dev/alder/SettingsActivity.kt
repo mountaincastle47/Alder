@@ -501,6 +501,9 @@ class SettingsActivity : Screen() {
         }
         val groupsScroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
+            isFocusable = false
+            isFocusableInTouchMode = false
+            descendantFocusability = android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
             background = glassOver(this, 14)
             addView(groups, FrameLayout.LayoutParams(-1, -2))
         }
@@ -518,6 +521,9 @@ class SettingsActivity : Screen() {
                 super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(rowsMax, MeasureSpec.AT_MOST))
         }.apply {
             isVerticalScrollBarEnabled = false
+            isFocusable = false
+            isFocusableInTouchMode = false
+            descendantFocusability = android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
             clipToPadding = false
             setPadding(dp(12), dp(6), dp(12), dp(12))
             // Its parent lets children draw past it (the glow), so the frame clips the rows itself.
@@ -585,6 +591,10 @@ class SettingsActivity : Screen() {
             // The rows end where they end: Down past the last one stays put instead of falling into the group list.
             if (event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN && detailRows.childCount > 0 &&
                 currentFocus === detailRows.getChildAt(detailRows.childCount - 1)) return true
+            if (event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP &&
+                currentFocus === groupViews[Group.entries.first()]) return true
+            if (event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN &&
+                currentFocus === groupViews[Group.entries.last()]) return true
             if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK &&
                 currentFocus?.let { isInside(it, detailRows) } == true) {
                 if (selectedGroup?.let { groupViews[it]?.requestFocus() } == true) return true
