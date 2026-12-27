@@ -616,4 +616,7 @@
     <string name="timing_type_title">Untertitelverzögerung (s)</string>
     <string name="timing_type_hint">z.B. -2.5, +10.3 oder 0</string>
     <string name="timing_type_apply">Anwenden</string>
+    <string name="setting_metadata_language">Metadaten-Sprache</string>
+    <string name="setting_metadata_language_hint">Sprache für TMDB-Titel, Beschreibungen und Folgen</string>
+    <string name="setting_metadata_language_follow">App-Sprache folgen</string>
 </resources>

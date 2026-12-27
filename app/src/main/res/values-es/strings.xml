@@ -620,4 +620,7 @@
     <string name="timing_type_title">Ajustar retraso de subtítulos (s)</string>
     <string name="timing_type_hint">ej. -2.5, +10.3 o 0</string>
     <string name="timing_type_apply">Aplicar</string>
+    <string name="setting_metadata_language">Idioma de metadatos</string>
+    <string name="setting_metadata_language_hint">Idioma de títulos, sinopsis y episodios de TMDB</string>
+    <string name="setting_metadata_language_follow">Seguir idioma de la app</string>
 </resources>

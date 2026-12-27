@@ -620,4 +620,7 @@
     <string name="timing_type_title">Imposta ritardo sottotitoli (s)</string>
     <string name="timing_type_hint">es. -2.5, +10.3 o 0</string>
     <string name="timing_type_apply">Applica</string>
+    <string name="setting_metadata_language">Lingua metadati</string>
+    <string name="setting_metadata_language_hint">Lingua per titoli, trame ed episodi di TMDB</string>
+    <string name="setting_metadata_language_follow">Segui lingua app</string>
 </resources>

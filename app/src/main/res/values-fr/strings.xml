@@ -620,4 +620,7 @@
     <string name="timing_type_title">Définir le délai des sous-titres (s)</string>
     <string name="timing_type_hint">ex. -2.5, +10.3 ou 0</string>
     <string name="timing_type_apply">Appliquer</string>
+    <string name="setting_metadata_language">Langue des métadonnées</string>
+    <string name="setting_metadata_language_hint">Langue des titres, synopsis et épisodes TMDB</string>
+    <string name="setting_metadata_language_follow">Suivre la langue de l\'appli</string>
 </resources>

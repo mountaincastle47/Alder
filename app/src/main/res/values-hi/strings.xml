@@ -616,4 +616,7 @@
     <string name="timing_type_title">सबटाइटल देरी सेट करें (सेकंड)</string>
     <string name="timing_type_hint">जैसे -2.5, +10.3 या 0</string>
     <string name="timing_type_apply">लागू करें</string>
+    <string name="setting_metadata_language">मेटाडेटा भाषा</string>
+    <string name="setting_metadata_language_hint">TMDB शीर्षक, विवरण और एपिसोड के लिए भाषा</string>
+    <string name="setting_metadata_language_follow">ऐप की भाषा अपनाएं</string>
 </resources>

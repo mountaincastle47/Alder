@@ -632,4 +632,7 @@
     <string name="timing_type_title">تعيين تأخير الترجمة (ث)</string>
     <string name="timing_type_hint">مثال: -2.5 أو +10.3 أو 0</string>
     <string name="timing_type_apply">تطبيق</string>
+    <string name="setting_metadata_language">لغة البيانات الوصفية</string>
+    <string name="setting_metadata_language_hint">اللغة المستخدمة لعناوين وملخصات وحلقات TMDB</string>
+    <string name="setting_metadata_language_follow">اتّباع لغة التطبيق</string>
 </resources>

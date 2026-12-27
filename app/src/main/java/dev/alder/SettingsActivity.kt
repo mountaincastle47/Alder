@@ -32,6 +32,13 @@ object Settings {
         if (android.os.Build.VERSION.SDK_INT >= 33) c.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales =
             if (tag.isEmpty()) android.os.LocaleList.getEmptyLocaleList() else android.os.LocaleList.forLanguageTags(tag)
     }
+    /** Optional BCP-47 metadata language override for TMDB titles, overviews, and cast; empty follows app language. */
+    fun metadataLanguage(c: Context): String = prefs(c).getString("metadataLanguage", "").orEmpty()
+    fun setMetadataLanguage(c: Context, tag: String) {
+        val clean = tag.trim()
+        prefs(c).edit().putString("metadataLanguage", clean).apply()
+        Tmdb.setMetadataLanguage(clean)
+    }
     fun maxHeight(c: Context) = prefs(c).getInt("maxHeight", 0) // 0: no limit
     fun displayHeight(c: Context) = prefs(c).getInt("displayHeight", 0) // 0: auto
     fun maxSizeGb(c: Context) = prefs(c).getInt("maxSizeGb", 0) // 0: no limit
@@ -749,7 +756,10 @@ class SettingsActivity : Screen() {
                     }
                 }
             }
-            Group.LANGUAGE -> appLanguageRow()
+            Group.LANGUAGE -> {
+                appLanguageRow()
+                metadataLanguageRow()
+            }
             Group.STORAGE -> actionRow(getString(R.string.clear_storage), "", getString(R.string.clear_storage_hint)) {
                 choose(getString(R.string.clear_storage_title), listOf(getString(R.string.action_cancel), getString(R.string.action_clear)),
                     getString(R.string.clear_storage_desc)) { choice ->
@@ -1095,6 +1105,26 @@ class SettingsActivity : Screen() {
                     finishAffinity()
                     packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
                 }
+            }
+        }
+    }
+
+    private fun metadataLanguageRow() {
+        val followLabel = getString(R.string.setting_metadata_language_follow)
+        val entries = MetadataLanguages.ALL
+        val labels = entries.map { e -> if (e.tag.isEmpty()) followLabel else e.label }
+        lateinit var valueView: TextView
+        valueView = actionRow(
+            getString(R.string.setting_metadata_language),
+            MetadataLanguages.labelFor(Settings.metadataLanguage(this), followLabel),
+            getString(R.string.setting_metadata_language_hint),
+        ) {
+            val current = Settings.metadataLanguage(this)
+            val at = entries.indexOfFirst { it.tag.equals(current, ignoreCase = true) }.coerceAtLeast(0)
+            choose(getString(R.string.setting_metadata_language), labels, checked = at) { i ->
+                val picked = entries[i].tag
+                Settings.setMetadataLanguage(this, picked)
+                valueView.text = MetadataLanguages.labelFor(picked, followLabel) + "  ›"
             }
         }
     }
