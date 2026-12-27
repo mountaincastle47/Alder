@@ -633,6 +633,7 @@ class PlayerActivity : Screen() {
             background = glass(10)
             visibility = View.GONE
         }
+        volumeHud = VolumeHudView(this).apply { visibility = View.GONE }
         if (!isTrailer) fetchSegments()
         options = FrameLayout(this).apply { visibility = View.GONE }
         val (bArt, bShade) = buildBackdrop()
@@ -661,6 +662,7 @@ class PlayerActivity : Screen() {
             addView(upNextPanel, FrameLayout.LayoutParams(-1, -1))
             addView(stillPanel, FrameLayout.LayoutParams(-1, -1))
             addView(skip, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(PAD), dp(PAD + 40)) })
+            addView(volumeHud, FrameLayout.LayoutParams(dp(120), -2, Gravity.CENTER))
         }
         setContentView(screen)
         background({
@@ -1960,7 +1962,45 @@ class PlayerActivity : Screen() {
         }
     }
 
+    private lateinit var volumeHud: VolumeHudView
+    private val hideVolumeHudTask = Runnable { if (::volumeHud.isInitialized) volumeHud.visibility = View.GONE }
+
+    private fun showVolumeHud(percent: Int, muted: Boolean) {
+        if (!::volumeHud.isInitialized) return
+        volumeHud.update(percent, muted)
+        volumeHud.visibility = View.VISIBLE
+        main.removeCallbacks(hideVolumeHudTask)
+        main.postDelayed(hideVolumeHudTask, VolumeUi.HUD_DURATION_MS)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Intercept hardware volume keys for the centered Stremio-Kai Volume HUD
+        // only when volume is not fixed (never break HDMI-CEC / soundbar passthrough).
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+            event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            event.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
+        ) {
+            val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            if (!am.isVolumeFixed) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    val dir = when (event.keyCode) {
+                        KeyEvent.KEYCODE_VOLUME_UP -> android.media.AudioManager.ADJUST_RAISE
+                        KeyEvent.KEYCODE_VOLUME_DOWN -> android.media.AudioManager.ADJUST_LOWER
+                        else -> android.media.AudioManager.ADJUST_TOGGLE_MUTE
+                    }
+                    am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, dir, 0)
+                    val cur = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+                    val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                    val muted = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                        am.isStreamMute(android.media.AudioManager.STREAM_MUSIC) || cur == 0
+                    } else {
+                        cur == 0
+                    }
+                    showVolumeHud(VolumeUi.percentFromStream(cur, max), muted)
+                }
+                return true
+            }
+        }
         // Someone is awake: the count of episodes with no key pressed starts again (also for another source of this one).
         if (event.action == KeyEvent.ACTION_DOWN && quiet != 0) { quiet = 0; intent.removeExtra("quiet") }
         if (stillPanel.visibility == View.VISIBLE) {
@@ -4073,6 +4113,7 @@ class PlayerActivity : Screen() {
         // A paused source in the background shows no picture: timing it out would skip a good source.
         main.removeCallbacks(startTimeout)
         main.removeCallbacks(seekTask)
+        main.removeCallbacks(hideVolumeHudTask)
         player.pause()
     }
 
@@ -4094,6 +4135,7 @@ class PlayerActivity : Screen() {
         main.removeCallbacks(loadingTask)
         main.removeCallbacks(extSubTask)
         main.removeCallbacks(hideUpNextTask)
+        main.removeCallbacks(hideVolumeHudTask)
         speechVadProcessor.enabled = false
         if (::status.isInitialized) player.release()
         super.onDestroy()
@@ -4253,4 +4295,121 @@ internal fun resizeModeFor(fit: String) = when (fit) {
 internal fun bufferBytesFor(maxHeap: Long): Int? {
     val mb = 1024L * 1024
     return (maxHeap - 250 * mb).coerceAtMost(200 * mb).takeIf { it > DefaultLoadControl.DEFAULT_VIDEO_BUFFER_SIZE }?.toInt()
+}
+
+/**
+ * Centered frosted Stremio-Kai-style Volume HUD with 4-state speaker icon
+ * (muted slash / 1-wave / 2-wave / 3-wave), white dot-progress bar, and % label.
+ */
+private class VolumeHudView(context: Context) : LinearLayout(context) {
+    private val iconView = VolumeSpeakerView(context)
+    private val barView = VolumeDotBarView(context)
+    private val labelView = TextView(context).apply {
+        setTextColor(0xF0FFFFFF.toInt())
+        textSize = 13f
+        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+        gravity = Gravity.CENTER
+    }
+    private val d = context.resources.displayMetrics.density
+
+    init {
+        orientation = VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        val padH = (16 * d).toInt()
+        val padV = (14 * d).toInt()
+        setPadding(padH, padV, padH, padV)
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(0xC60E1016.toInt())
+            cornerRadius = 16 * d
+            setStroke((1 * d).toInt().coerceAtLeast(1), 0x1FFFFFFF)
+        }
+        elevation = 16 * d
+        addView(iconView, LayoutParams((44 * d).toInt(), (44 * d).toInt()))
+        addView(barView, LayoutParams(LayoutParams.MATCH_PARENT, (10 * d).toInt()).apply { topMargin = (10 * d).toInt() })
+        addView(labelView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (6 * d).toInt() })
+    }
+
+    fun update(percent: Int, muted: Boolean) {
+        val clamped = VolumeUi.clampPercent(percent)
+        val tier = VolumeUi.tier(clamped, muted)
+        iconView.tier = tier
+        barView.fraction = if (muted || clamped <= 0) 0f else clamped / 100f
+        labelView.text = VolumeUi.formatLabel(clamped, muted)
+    }
+}
+
+private class VolumeSpeakerView(context: Context) : View(context) {
+    var tier: VolumeUi.VolumeTier = VolumeUi.VolumeTier.HIGH
+        set(value) { field = value; invalidate() }
+
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val bodyPath = android.graphics.Path()
+    private val arcRect = android.graphics.RectF()
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val s = minOf(width, height).toFloat() / 24f
+        stroke.strokeWidth = 1.9f * s
+        bodyPath.reset()
+        bodyPath.moveTo(11f * s, 5f * s)
+        bodyPath.lineTo(6f * s, 9f * s)
+        bodyPath.lineTo(2f * s, 9f * s)
+        bodyPath.lineTo(2f * s, 15f * s)
+        bodyPath.lineTo(6f * s, 15f * s)
+        bodyPath.lineTo(11f * s, 19f * s)
+        bodyPath.close()
+        canvas.drawPath(bodyPath, stroke)
+
+        if (tier == VolumeUi.VolumeTier.MUTED) {
+            canvas.drawLine(16f * s, 9f * s, 22f * s, 15f * s, stroke)
+            canvas.drawLine(22f * s, 9f * s, 16f * s, 15f * s, stroke)
+        } else {
+            arcRect.set(10.5f * s, 8.3f * s, 15.8f * s, 15.7f * s)
+            canvas.drawArc(arcRect, -45f, 90f, false, stroke)
+            if (tier == VolumeUi.VolumeTier.MEDIUM || tier == VolumeUi.VolumeTier.HIGH) {
+                arcRect.set(11.5f * s, 5.8f * s, 18.8f * s, 18.2f * s)
+                canvas.drawArc(arcRect, -48f, 96f, false, stroke)
+            }
+            if (tier == VolumeUi.VolumeTier.HIGH) {
+                arcRect.set(12.5f * s, 3.3f * s, 21.8f * s, 20.7f * s)
+                canvas.drawArc(arcRect, -50f, 100f, false, stroke)
+            }
+        }
+    }
+}
+
+private class VolumeDotBarView(context: Context) : View(context) {
+    var fraction: Float = 1f
+        set(value) { field = value.coerceIn(0f, 1f); invalidate() }
+
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x38FFFFFF
+        style = Paint.Style.FILL
+    }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.FILL
+    }
+    private val d = context.resources.displayMetrics.density
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cy = height / 2f
+        val barH = 3.5f * d
+        val r = barH / 2f
+        val pad = 4f * d
+        val left = pad
+        val right = (width - pad).coerceAtLeast(left + 1f)
+        val fillX = left + (right - left) * fraction
+        canvas.drawRoundRect(left, cy - r, right, cy + r, r, r, trackPaint)
+        if (fraction > 0f) {
+            canvas.drawRoundRect(left, cy - r, fillX, cy + r, r, r, fillPaint)
+        }
+        canvas.drawCircle(fillX, cy, 4f * d, fillPaint)
+    }
 }
