@@ -64,9 +64,9 @@ object Images {
             return
         }
         into.tag = url
-        into.setImageDrawable(null)
         val key = key(url, widthPx, look)
         cache(widthPx).get(key)?.let { into.setImageBitmap(it); done?.invoke(); return }
+        into.setImageDrawable(null)
         (if (urgent) urgentPool else pool).execute {
             if (into.tag != url) return@execute // the view moved on (scrolled away, another title) while this waited
             val bitmap = bitmap(url, widthPx, look)

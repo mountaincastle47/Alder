@@ -152,6 +152,8 @@
     <string name="skip_recap">रीकैप छोड़ें</string>
     <string name="player_seek">आगे-पीछे करें</string>
     <string name="player_audio_subtitles">ऑडियो और सबटाइटल</string>
+    <string name="player_next_sub">अगला सबटाइटल</string>
+    <string name="player_no_alt_subs">इस भाषा में कोई अन्य सबटाइटल नहीं</string>
     <string name="player_speed">प्लेबैक स्पीड</string>
     <string name="player_speed_passthrough_note">1× पर या उससे बदलने पर ऑडियो थोड़ी देर रुकता है।</string>
     <string name="player_change_stream">स्रोत बदलें</string>

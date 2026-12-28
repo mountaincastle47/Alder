@@ -324,8 +324,8 @@ class MainActivity : Screen() {
      * a third of this TV's frame time.
      */
     private val shaded = Images.Look("shaded") { src ->
-        val w = artW
-        val h = resources.displayMetrics.heightPixels
+        val w = minOf(artW, 1280)
+        val h = (w * resources.displayMetrics.heightPixels / artW.coerceAtLeast(1)).coerceAtLeast(1)
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val scale = maxOf(w / src.width.toFloat(), h / src.height.toFloat())
@@ -343,8 +343,8 @@ class MainActivity : Screen() {
      * top left, where a film's title goes), shaded like any other art. A logo without colour leaves the plain base.
      */
     private val washed = Images.Look("washed") { src ->
-        val w = artW
-        val h = resources.displayMetrics.heightPixels
+        val w = minOf(artW, 1280)
+        val h = (w * resources.displayMetrics.heightPixels / artW.coerceAtLeast(1)).coerceAtLeast(1)
         val tint = samplePixels(src, 24, 24)?.let(::logoTint)
         src.recycle()
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)

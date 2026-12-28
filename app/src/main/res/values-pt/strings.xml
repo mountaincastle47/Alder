@@ -153,6 +153,8 @@
     <string name="skip_recap">Pular resumo</string>
     <string name="player_seek">Avançar ou voltar</string>
     <string name="player_audio_subtitles">Áudio e legendas</string>
+    <string name="player_next_sub">Próxima legenda</string>
+    <string name="player_no_alt_subs">Nenhuma legenda alternativa neste idioma</string>
     <string name="player_speed">Velocidade de reprodução</string>
     <string name="player_speed_passthrough_note">O áudio pausa brevemente ao mudar para ou de 1×.</string>
     <string name="player_change_stream">Trocar fonte</string>

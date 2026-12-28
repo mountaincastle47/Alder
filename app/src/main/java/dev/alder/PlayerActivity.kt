@@ -570,9 +570,12 @@ class PlayerActivity : Screen() {
             }
         }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON) // ffmpeg after the TV's own decoders
         // Start after 2 s of video and 4 s after a stall, not 1 s and 2 s: big files stall again at once on 2 s.
-        val load = DefaultLoadControl.Builder().setBufferDurationsMs(120_000,
-            300_000, 1_500, 3_000)
-            .apply { bufferBytesFor(Runtime.getRuntime().maxMemory())?.let(::setTargetBufferBytes) }.build()
+        val load = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(180_000, 600_000, 1_500, 2_500)
+            .setBackBuffer(180_000, true)
+            .setPrioritizeTimeOverSizeThresholds(false)
+            .apply { bufferBytesFor(Runtime.getRuntime().maxMemory())?.let(::setTargetBufferBytes) }
+            .build()
         val selector = DefaultTrackSelector(this).apply {
             setParameters(buildUponParameters().setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true))
         }
@@ -1002,7 +1005,7 @@ class PlayerActivity : Screen() {
                 refreshOptionsSubtitles?.invoke()
             }
             val exact = addonSubs.firstOrNull { "addon:" + it.url == pickedSub }
-            if (subsAnswered) { // too late for the start: offered in the list, and the file picked last time attached now
+            if (subsAnswered) { // too late for the start: offered in the list, and activate best verified match if no embedded track satisfies target language
                 if (exact != null && chosenSub == null) {
                     chosenSub = exact
                     if (prepared) {
@@ -1014,13 +1017,64 @@ class PlayerActivity : Screen() {
                     } else if (beginStarted) {
                         selectAddonSub = true
                     }
+                } else if (prepared && subsOn && !liveAutoSyncer.hasExternalSub && chosenSub == null) {
+                    // Embedded-first check: only auto-load external if no non-forced embedded track matches target priority
+                    val texts = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT && it.isTrackSupported(0) && !isAddonSub(it) }
+                    val prio = (listOf(wantSub) + Settings.subtitleLanguages(this@PlayerActivity)).filter { it.isNotBlank() }.distinct()
+                    val hasEmbedded = prio.any { pref ->
+                        texts.any { g ->
+                            val f = g.getTrackFormat(0)
+                            (f.selectionFlags and C.SELECTION_FLAG_FORCED) == 0 && Languages.match(f.language, pref) > 0
+                        }
+                    }
+                    if (!hasEmbedded) {
+                        val groups = SmartSubtitlePicker.groupByLanguage(addonSubs, prio.joinToString(","))
+                        val autoGrp = SmartSubtitlePicker.pickAutoSubtitleGroup(
+                            langGroups = groups,
+                            preferredLangsCsv = prio.joinToString(","),
+                            rememberedSubLang = rememberedSubtitles,
+                            activeEmbeddedLang = null,
+                        )
+                        if (autoGrp != null) {
+                            selectedAddonLangCode = autoGrp.code
+                            val releaseText = listOfNotNull(currentSource?.stream?.filename, currentSource?.stream?.title, intent.getStringExtra("name")).joinToString(" ")
+                            val videoDurationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
+                            val videoFps = player.videoFormat?.frameRate?.takeIf { it > 1f }?.toDouble()
+                            val refSubUrl = SmartSubtitlePicker.pickBestReference(addonSubs, "", releaseText, videoId, videoFps)?.url
+                            background({
+                                SmartSubtitlePicker.pickBestVerified(
+                                    cacheDir = cacheDir,
+                                    candidates = autoGrp.candidates,
+                                    releaseText = releaseText,
+                                    videoId = videoId,
+                                    videoDurationMs = videoDurationMs,
+                                    videoFps = videoFps,
+                                    referenceUrl = refSubUrl,
+                                    allSubsForConsensus = addonSubs,
+                                    titleName = intent.getStringExtra("name"),
+                                )
+                            }) { pr ->
+                                if (isFinishing || isDestroyed) return@background
+                                val picked = pr.getOrNull() ?: return@background
+                                triedAddonSubUrls += picked.sourceUrl
+                                activateExternalSubtitle(picked.subtitle, picked.content)
+                            }
+                        }
+                    }
                 }
                 return@background
             }
             main.removeCallbacks(stopWaiting)
-            if (chosenSub == null) chosenSub = exact ?: Settings.subtitleLanguages(this@PlayerActivity).let { prefs ->
-                (listOf(wantSub) + prefs).filter { it.isNotBlank() }.distinct()
-                    .firstNotNullOfOrNull { lang -> addonSubs.firstOrNull { Languages.same(it.lang, lang) } }
+            if (chosenSub == null) chosenSub = exact ?: run {
+                val releaseText = listOfNotNull(currentSource?.stream?.filename, currentSource?.stream?.title, intent.getStringExtra("name")).joinToString(" ")
+                Settings.subtitleLanguages(this@PlayerActivity).let { prefs ->
+                    (listOf(wantSub) + prefs).filter { it.isNotBlank() }.distinct()
+                        .firstNotNullOfOrNull { lang ->
+                            val same = addonSubs.filter { Languages.same(it.lang, lang) }
+                            if (same.isEmpty()) null
+                            else SmartSubtitlePicker.rankCandidates(same, releaseText, videoId, titleName = intent.getStringExtra("name")).firstOrNull()
+                        }
+                }
             } // attached, picked above
             stopWaiting.run()
         } }
@@ -2437,6 +2491,7 @@ class PlayerActivity : Screen() {
         }
 
         audioButton = button(getString(R.string.player_audio_subtitles), R.drawable.ic_subtitles) { openOptions() }
+        val nextSubButton = button(getString(R.string.player_next_sub), R.drawable.ic_language) { cycleSameLangSubtitle() }
         val streamButton = button(getString(R.string.player_change_stream), R.drawable.ic_layers) { changeStream() }
         // Shows the speed itself rather than an icon; OK opens the list of speeds above it.
         speedButton = button(getString(R.string.player_speed), 0) { openSpeedMenu() }.apply {
@@ -2477,6 +2532,7 @@ class PlayerActivity : Screen() {
                     gravity = Gravity.END or Gravity.TOP
                     addView(buttonCell(streamButton))
                     addView(buttonCell(audioButton))
+                    addView(buttonCell(nextSubButton))
                     addView(View(context).apply { setBackgroundColor(GLASS_EDGE) },
                         LinearLayout.LayoutParams(dp(1), dp(22)).apply { topMargin = dp(14); marginEnd = dp(10) })
                 }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -2494,7 +2550,7 @@ class PlayerActivity : Screen() {
                 }, LinearLayout.LayoutParams(0, -2, 1f))
             }
         }
-        for (button in listOfNotNull(streamButton, audioButton, speedButton, playPause, nextButton, infoButton))
+        for (button in listOfNotNull(streamButton, audioButton, nextSubButton, speedButton, playPause, nextButton, infoButton))
             button.nextFocusUpId = bar.id
         playPause.id = View.generateViewId()
         bar.nextFocusDownId = playPause.id
@@ -3332,18 +3388,19 @@ class PlayerActivity : Screen() {
             val prefSubCodes = prefSubList.map { SmartSubtitlePicker.normalizeLang(it).first }.toSet()
             val prefSubCsv = Settings.subtitleLanguagesCsv(this)
             val allLangGroups = SmartSubtitlePicker.groupByLanguage(addonSubs, prefSubCsv)
-            val activeLangCode = selectedAddonLangCode ?: chosenSub?.let { SmartSubtitlePicker.normalizeLang(it.lang).first }
+            val activeLangCode = selectedAddonLangCode ?: if (liveAutoSyncer.hasExternalSub) chosenSub?.let { SmartSubtitlePicker.normalizeLang(it.lang).first } else null
             val langGroups = SmartSubtitlePicker.filterGroupsToPreferred(allLangGroups, prefSubCsv, activeLangCode)
+            val extActive = liveAutoSyncer.hasExternalSub && activeLangCode != null
             val visibleSubs = subs.withIndex().filter { (_, group) ->
                 val lang = group.getTrackFormat(0).language
-                group.isSelected || lang.isNullOrBlank() || SmartSubtitlePicker.normalizeLang(lang).first in prefSubCodes
+                (!extActive && group.isSelected) || lang.isNullOrBlank() || SmartSubtitlePicker.normalizeLang(lang).first in prefSubCodes
             }.ifEmpty { subs.withIndex().toList() }
             val subChoices = mutableListOf<TrackChoice>()
-            subChoices.add(TrackChoice("sub:0", getString(R.string.state_off), isSelected = chosenSubIndex == 0 && activeLangCode == null, isOff = true))
+            subChoices.add(TrackChoice("sub:0", getString(R.string.state_off), isSelected = !extActive && chosenSubIndex == 0 && activeLangCode == null, isOff = true))
             visibleSubs.forEach { (i, group) ->
                 val format = group.getTrackFormat(0)
                 subChoices.add(TrackChoice("sub:${1 + i}", trackName(format, false), getString(R.string.track_in_file),
-                    Languages.code(format.language), isSelected = chosenSubIndex == 1 + i && activeLangCode == null))
+                    Languages.code(format.language), isSelected = !extActive && chosenSubIndex == 1 + i && activeLangCode == null))
             }
             langGroups.forEach { grp ->
                 subChoices.add(
@@ -3352,7 +3409,7 @@ class PlayerActivity : Screen() {
                         name = grp.name,
                         tag = "${grp.count}",
                         langCode = grp.code,
-                        isSelected = loaded?.isSelected == true && activeLangCode == grp.code,
+                        isSelected = (extActive || loaded?.isSelected == true) && activeLangCode == grp.code,
                     ),
                 )
             }
@@ -3462,6 +3519,8 @@ class PlayerActivity : Screen() {
                             videoFps = videoFps,
                             skipUrls = skipSnapshot,
                             referenceUrl = refSubUrl,
+                            allSubsForConsensus = addonSubs,
+                            titleName = intent.getStringExtra("name"),
                         )
                     }) { r ->
                         if (isFinishing || isDestroyed) return@background
@@ -3881,6 +3940,53 @@ class PlayerActivity : Screen() {
         return null
     }
 
+    private fun cycleSameLangSubtitle() {
+        val targetLang = selectedAddonLangCode
+            ?: chosenSub?.let { SmartSubtitlePicker.normalizeLang(it.lang).first }
+            ?: wantSub.takeIf { it.isNotBlank() }?.let { SmartSubtitlePicker.normalizeLang(it).first }
+            ?: Settings.subtitleLanguage(this)
+        val groups = SmartSubtitlePicker.groupByLanguage(addonSubs, Settings.subtitleLanguagesCsv(this))
+        val grp = groups.firstOrNull { it.code == targetLang }
+        if (grp != null && grp.candidates.isNotEmpty()) {
+            val releaseText = listOfNotNull(currentSource?.stream?.filename, currentSource?.stream?.title, intent.getStringExtra("name")).joinToString(" ")
+            val videoDurationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
+            val videoFps = player.videoFormat?.frameRate?.takeIf { it > 1f }?.toDouble()
+            val refSubUrl = SmartSubtitlePicker.pickBestReference(addonSubs, "", releaseText, videoId, videoFps)?.url
+            if (triedAddonSubUrls.size >= grp.candidates.size) triedAddonSubUrls.clear()
+            val skipSnapshot = triedAddonSubUrls.toSet()
+            selectedAddonLangCode = grp.code
+            background({
+                SmartSubtitlePicker.pickBestVerified(
+                    cacheDir = cacheDir,
+                    candidates = grp.candidates,
+                    releaseText = releaseText,
+                    videoId = videoId,
+                    videoDurationMs = videoDurationMs,
+                    videoFps = videoFps,
+                    skipUrls = skipSnapshot,
+                    referenceUrl = refSubUrl,
+                    allSubsForConsensus = addonSubs,
+                    titleName = intent.getStringExtra("name"),
+                )
+            }) { r ->
+                if (isFinishing || isDestroyed) return@background
+                val picked = r.getOrNull() ?: return@background
+                triedAddonSubUrls += picked.sourceUrl
+                remember(picked.subtitle.lang, addonFile = true, pick = "addon:" + picked.sourceUrl)
+                subDelay = 0L
+                textRenderer?.offsetUs = 0L
+                activateExternalSubtitle(picked.subtitle, picked.content)
+                android.widget.Toast.makeText(
+                    this,
+                    "${grp.name} (${triedAddonSubUrls.size}/${grp.candidates.size})",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+            return
+        }
+        android.widget.Toast.makeText(this, getString(R.string.player_no_alt_subs), android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     private fun closeOptions() {
         refreshOptionsSubtitles = null
         options.visibility = View.GONE
@@ -4177,7 +4283,11 @@ private class SeekBar(context: Context) : View(context) {
     private var pulseFraction = 0.5f
     private var pulseAnimator: android.animation.ValueAnimator? = null
 
-    init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
+    init {
+        if (android.os.Build.VERSION.SDK_INT < 28) {
+            setLayerType(LAYER_TYPE_SOFTWARE, null)
+        }
+    }
 
     private fun startPulse() {
         if (pulseAnimator?.isRunning == true) return
@@ -4294,7 +4404,7 @@ internal fun resizeModeFor(fit: String) = when (fit) {
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun bufferBytesFor(maxHeap: Long): Int? {
     val mb = 1024L * 1024
-    return (maxHeap - 250 * mb).coerceAtMost(200 * mb).takeIf { it > DefaultLoadControl.DEFAULT_VIDEO_BUFFER_SIZE }?.toInt()
+    return (maxHeap - 160 * mb).coerceAtMost(350 * mb).takeIf { it > DefaultLoadControl.DEFAULT_VIDEO_BUFFER_SIZE }?.toInt()
 }
 
 /**
